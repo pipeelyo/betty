@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { api } from '../../api/cliente';
 import { NOMBRES_ROL } from '../../sesion/roles';
 import { Boton } from '../../ui/Boton';
+import { Confirmar } from '../../ui/Confirmar';
 import { ErrorAmistoso } from '../../ui/ErrorAmistoso';
 import { Esqueleto } from '../../ui/Esqueleto';
 import { Titulo } from '../../ui/Icono';
@@ -124,14 +125,7 @@ export function Residentes({ copropiedad }: { copropiedad: MiCopropiedad }) {
               </p>
             </div>
             {u.rol !== 'admin' && (
-              <button
-                type="button"
-                className="text-sm text-red-700 underline disabled:opacity-50"
-                disabled={retirar.isPending}
-                onClick={() => confirm(`¿Retirar el acceso de ${u.nombre} como ${NOMBRES_ROL[u.rol].toLowerCase()}?`) && retirar.mutate(u)}
-              >
-                Retirar
-              </button>
+              <Confirmar texto="Retirar" pregunta={`¿Retirar a ${u.nombre} como ${NOMBRES_ROL[u.rol].toLowerCase()}?`} ocupado={retirar.isPending} alConfirmar={() => retirar.mutate(u)} />
             )}
           </li>
         ))}

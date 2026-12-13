@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { api } from '../../api/cliente';
 import { Boton } from '../../ui/Boton';
+import { Confirmar } from '../../ui/Confirmar';
 import { ErrorAmistoso } from '../../ui/ErrorAmistoso';
 import { Esqueleto } from '../../ui/Esqueleto';
 import { Icono, Titulo } from '../../ui/Icono';
@@ -163,9 +164,7 @@ function Fila({ reserva: r, copropiedadId }: { reserva: Reserva; copropiedadId: 
         </div>
       )}
       {r.puedeCancelar && (
-        <button type="button" className="text-sm text-red-700 underline disabled:opacity-50" disabled={cancelar.isPending} onClick={() => confirm('¿Cancelar la reserva?') && cancelar.mutate()}>
-          Cancelar reserva
-        </button>
+        <Confirmar texto="Cancelar reserva" pregunta="¿Cancelar esta reserva?" ocupado={cancelar.isPending} alConfirmar={() => cancelar.mutate()} />
       )}
     </li>
   );
