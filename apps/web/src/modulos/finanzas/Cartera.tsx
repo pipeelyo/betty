@@ -1,8 +1,10 @@
 import type { CuentaUnidad, MiCopropiedad, Movimiento, PagoRegistrado } from '@betty/contracts';
+import { Titulo } from '../../ui/Icono';
+import { Vacio } from '../../ui/Vacio';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { api, pesos } from '../../api/cliente';
-import { ErrorAmistoso, SinDatos } from '../../ui/ErrorAmistoso';
+import { ErrorAmistoso } from '../../ui/ErrorAmistoso';
 import { Boton } from '../../ui/Boton';
 import { Esqueleto } from '../../ui/Esqueleto';
 
@@ -23,7 +25,7 @@ export function Cartera({ copropiedad }: { copropiedad: MiCopropiedad }) {
 
   return (
     <section className="space-y-4">
-      <h2 className="text-xl font-semibold">Cartera</h2>
+      <Titulo icono="cartera">Cartera</Titulo>
       {admin && !!cuentas.data?.length && (
         <form className="tarjeta grid gap-3 sm:grid-cols-4" action={(d) => cargar.mutate(d)}>
           <label>
@@ -56,7 +58,9 @@ export function Cartera({ copropiedad }: { copropiedad: MiCopropiedad }) {
       )}
       {cuentas.isLoading && <Esqueleto />}
       {cuentas.error && !cuentas.data && <ErrorAmistoso error={cuentas.error} reintentar={cuentas.refetch} />}
-      {cuentas.data?.length === 0 && <SinDatos que="cuentas para ti" texto="No tienes cuentas visibles. Si arriendas, pide a tu propietario que habilite el pago." reintentar={cuentas.refetch} />}
+      {cuentas.data?.length === 0 && (
+        <Vacio dibujo="billetera" titulo="No tienes cuentas visibles" texto="Si arriendas, pide a tu propietario que habilite el pago." />
+      )}
       <ul className="space-y-3">
         {cuentas.data?.map((c) => (
           <Cuenta key={c.unidadId} cuenta={c} copropiedadId={id} admin={admin} />

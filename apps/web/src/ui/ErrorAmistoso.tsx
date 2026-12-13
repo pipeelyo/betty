@@ -28,23 +28,6 @@ function explicar(error: unknown) {
   return 'No pudimos cargar esta información. Revisa tu conexión; puede ser algo momentáneo.';
 }
 
-const Portapapeles = () => (
-  <svg viewBox="0 0 240 170" className="mx-auto w-full max-w-64" aria-hidden="true">
-    <ellipse cx="120" cy="156" rx="96" ry="8" fill={verde} opacity=".12" />
-    <path d="M40 148C40 40 110 26 160 52c46 4 50 50 40 96z" fill={verde} opacity=".08" />
-    <path d="M52 146C24 134 14 112 18 92c24 8 40 28 34 54M56 146c-10-30-4-56 10-68 12 20 10 46-10 68M186 146c4-24 16-40 34-42 0 22-12 38-34 42" fill={verde} opacity=".35" />
-    <g transform="rotate(-8 105 85)">
-      <rect x="64" y="26" width="84" height="116" rx="10" fill="#fff" stroke={verde} strokeWidth="7" />
-      <rect x="88" y="17" width="36" height="17" rx="6" fill={verde} />
-      <path d="M80 56h52M80 73h44M80 90h36M80 107h46M80 124h30" stroke="#cbd5d8" strokeWidth="6" strokeLinecap="round" />
-    </g>
-    <path d="M168 112l30 32" stroke="#0b2e33" strokeWidth="14" strokeLinecap="round" />
-    <circle cx="149" cy="90" r="33" fill="#f0faf8" stroke={verde} strokeWidth="8" />
-    <path d="M149 74v19M149 105v1" stroke={verde} strokeWidth="8" strokeLinecap="round" />
-    <path d="M182 46l5-13M192 56l13-9M196 69l14-2" stroke="#fbbf24" strokeWidth="5" strokeLinecap="round" />
-  </svg>
-);
-
 const PRINCIPAL = 'boton';
 const SECUNDARIO = 'rounded-lg border border-[var(--marca,#0f766e)] px-4 py-2 font-medium text-[var(--marca,#0f766e)] hover:bg-slate-50';
 
@@ -75,18 +58,6 @@ export function ErrorAmistoso({ error, titulo = '¡Ups! Algo salió mal', reinte
       <button type="button" className={SECUNDARIO} onClick={reintentar ?? (() => location.reload())}>
         Intentar de nuevo
       </button>
-    </Aviso>
-  );
-}
-
-/** Lista sin elementos. `que` completa el título; `texto` dice qué hacer. */
-export function SinDatos({ que, texto, reintentar }: { que: string; texto: string; reintentar: () => void }) {
-  return (
-    <Aviso rol="status" dibujo={<Portapapeles />} titulo={`¡Ups! No encontramos ${que}`} texto={texto}>
-      <button type="button" className={PRINCIPAL} onClick={reintentar}>
-        Intentar de nuevo
-      </button>
-      <Inicio className={SECUNDARIO} />
     </Aviso>
   );
 }

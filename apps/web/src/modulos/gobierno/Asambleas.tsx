@@ -1,8 +1,10 @@
+import { Icono, Titulo } from '../../ui/Icono';
+import { BotonIr, Vacio } from '../../ui/Vacio';
 import { MAYORIAS, TIPOS_ASAMBLEA, type Asamblea, type AsambleaDetalle, type MiCopropiedad } from '@betty/contracts';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSearchParams } from 'react-router';
 import { api } from '../../api/cliente';
-import { ErrorAmistoso, SinDatos } from '../../ui/ErrorAmistoso';
+import { ErrorAmistoso } from '../../ui/ErrorAmistoso';
 import { Boton } from '../../ui/Boton';
 import { Esqueleto } from '../../ui/Esqueleto';
 
@@ -30,7 +32,7 @@ function Lista({ copropiedad, abrir }: { copropiedad: MiCopropiedad; abrir: (id:
 
   return (
     <section className="space-y-4">
-      <h2 className="text-xl font-semibold">Asambleas</h2>
+      <Titulo icono="asambleas">Asambleas</Titulo>
       {copropiedad.roles.includes('admin') && (
         <details className="tarjeta">
           <summary className="cursor-pointer font-medium">Nueva asamblea</summary>
@@ -69,7 +71,15 @@ function Lista({ copropiedad, abrir }: { copropiedad: MiCopropiedad; abrir: (id:
       )}
       {lista.isLoading && <Esqueleto />}
       {lista.error && !lista.data && <ErrorAmistoso error={lista.error} reintentar={lista.refetch} />}
-      {lista.data?.length === 0 && <SinDatos que="asambleas disponibles" texto={copropiedad.roles.includes('admin') ? 'No hay asambleas creadas en este momento. Crea la primera en «Nueva asamblea».' : 'No hay asambleas creadas en este momento. Intenta nuevamente más tarde.'} reintentar={lista.refetch} />}
+      {lista.data?.length === 0 && (
+        <Vacio dibujo="documento" titulo="Aún no hay asambleas" texto={copropiedad.roles.includes('admin') ? 'Crea la primera para convocar, registrar asistencia y votar.' : 'Cuando se convoque una, la verás aquí.'}>
+          {copropiedad.roles.includes('admin') && (
+            <BotonIr a="input[name=titulo]">
+              <Icono nombre="mas" /> Nueva asamblea
+            </BotonIr>
+          )}
+        </Vacio>
+      )}
       <ul className="space-y-3">
         {lista.data?.map((a) => (
           <li key={a.id}>

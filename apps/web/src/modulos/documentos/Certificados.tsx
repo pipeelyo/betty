@@ -1,8 +1,10 @@
+import { Titulo } from '../../ui/Icono';
+import { Vacio } from '../../ui/Vacio';
 import { TIPOS_CERTIFICADO, type Certificado, type MiCopropiedad, type UnidadPropia } from '@betty/contracts';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router';
 import { api, pesos } from '../../api/cliente';
-import { ErrorAmistoso, SinDatos } from '../../ui/ErrorAmistoso';
+import { ErrorAmistoso } from '../../ui/ErrorAmistoso';
 import { Boton } from '../../ui/Boton';
 import { Esqueleto } from '../../ui/Esqueleto';
 import { Tarjeta, TIPOS } from '../solicitudes/Tarjeta';
@@ -21,7 +23,7 @@ export function Certificados({ copropiedad }: { copropiedad: MiCopropiedad }) {
 
   return (
     <section className="space-y-4">
-      <h2 className="text-xl font-semibold">Certificados</h2>
+      <Titulo icono="certificados">Certificados</Titulo>
       {pide && !!unidades.data?.length && (
         <form className="tarjeta grid gap-3 sm:grid-cols-3" action={(d) => pedir.mutate(d)}>
           <label>
@@ -51,7 +53,9 @@ export function Certificados({ copropiedad }: { copropiedad: MiCopropiedad }) {
       )}
       {lista.isLoading && <Esqueleto />}
       {lista.error && !lista.data && <ErrorAmistoso error={lista.error} reintentar={lista.refetch} />}
-      {lista.data?.length === 0 && <SinDatos que="certificados" texto="Todavía no hay certificados solicitados." reintentar={lista.refetch} />}
+      {lista.data?.length === 0 && (
+        <Vacio dibujo="documento" titulo="Aún no hay certificados" texto={pide ? 'Solicita el primero con el formulario de arriba.' : 'Aquí verás los que pidan los residentes.'} />
+      )}
       <ul className="space-y-3">
         {lista.data?.map((c) => (
           <Tarjeta key={c.id} solicitud={c} copropiedadId={id} titulo={TIPOS[c.tipo]} detalle={`Pedido para ${c.unidad}`}>

@@ -1,8 +1,10 @@
+import { Icono, Titulo } from '../../ui/Icono';
+import { BotonIr, Vacio } from '../../ui/Vacio';
 import { SEGMENTOS, type Comunicado, type MiCopropiedad, type Unidad } from '@betty/contracts';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { api } from '../../api/cliente';
-import { ErrorAmistoso, SinDatos } from '../../ui/ErrorAmistoso';
+import { ErrorAmistoso } from '../../ui/ErrorAmistoso';
 import { Boton } from '../../ui/Boton';
 import { Esqueleto } from '../../ui/Esqueleto';
 
@@ -23,7 +25,7 @@ export function Comunicados({ copropiedad }: { copropiedad: MiCopropiedad }) {
 
   return (
     <section className="space-y-4">
-      <h2 className="text-xl font-semibold">Comunicados</h2>
+      <Titulo icono="comunicados">Comunicados</Titulo>
       {admin && (
         <form className="tarjeta grid gap-3 sm:grid-cols-3" action={(d) => publicar.mutate(d)}>
           <label className="sm:col-span-3">
@@ -55,13 +57,23 @@ export function Comunicados({ copropiedad }: { copropiedad: MiCopropiedad }) {
             </label>
           )}
           <Boton className="self-end sm:col-start-3" cargando={publicar.isPending}>
-            Publicar
+            <span className="inline-flex items-center gap-2">
+              <Icono nombre="enviar" /> Publicar
+            </span>
           </Boton>
         </form>
       )}
       {lista.isLoading && <Esqueleto />}
       {lista.error && !lista.data && <ErrorAmistoso error={lista.error} reintentar={lista.refetch} />}
-      {lista.data?.length === 0 && <SinDatos que="comunicados" texto={admin ? 'Todavía no has publicado ninguno. Usa el formulario de arriba.' : 'La administración todavía no ha publicado ninguno para ti.'} reintentar={lista.refetch} />}
+      {lista.data?.length === 0 && (
+        <Vacio dibujo="megafono" titulo="Aún no hay comunicados" texto={admin ? 'Publica tu primer comunicado para mantener informada a la comunidad.' : 'Cuando la administración publique uno para ti, lo verás aquí.'}>
+          {admin && (
+            <BotonIr a="input[name=titulo]">
+              <Icono nombre="enviar" /> Crear comunicado
+            </BotonIr>
+          )}
+        </Vacio>
+      )}
       <ul className="space-y-3">
         {lista.data?.map((c) => (
           <li key={c.id} className="tarjeta space-y-2">
