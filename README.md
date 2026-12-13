@@ -2,8 +2,46 @@
 
 Secretaria virtual para propiedad horizontal en Colombia.
 
-Por ahora el repositorio contiene solo la arquitectura; el código aún no existe.
+## Correr en local
+Requiere Node 20.19+ y pnpm. Sin Docker.
 
-- Documento de arquitectura: `docs/arquitectura/index.html` (ábrelo en el navegador; necesita internet para dibujar los diagramas).
-- Decisiones de arquitectura: `docs/adr/`
-- Revisión de la versión 0.2: `docs/REVISION-arquitectura.md`
+```bash
+pnpm install
+pnpm dev
+```
+
+- Web: http://localhost:5173
+- API: http://localhost:3001/v1 · Swagger: http://localhost:3001/api/docs
+- El primer arranque crea `apps/api/.env`. La contraseña de los usuarios de ejemplo es `DEV_PASSWORD`.
+- Usuarios: `admin@demo.betty` (dos copropiedades), `maria@demo.betty` (propietaria), `camilo@demo.betty` (arrendatario), `porteria@demo.betty`.
+- La base es PGlite en memoria: se reinicia con los datos de ejemplo en cada arranque.
+
+```bash
+pnpm test
+```
+
+## Mapa
+| Carpeta | Contiene |
+|---|---|
+| `apps/api/src/plataforma` | Acceso a datos con contexto, guardia de acceso, validación |
+| `apps/api/src/modules/identidad` | Hexagonal: usuarios, membresías, ingreso |
+| `apps/api/src/modules/copropiedad` | Simple: copropiedades y unidades |
+| `apps/api/prisma` | Migraciones SQL (fuente de verdad), esquema de Prisma y datos de ejemplo |
+| `apps/web` | React: ingreso, copropiedad activa, unidades |
+| `packages/contracts` | Esquemas Zod compartidos; de ellos sale el OpenAPI |
+
+**Agregar un módulo:** carpeta en `modules/` con `index.ts`, su esquema y políticas RLS en una migración nueva, e importarlo en `app.module.ts`. `test/fronteras.test.ts` impide saltarse las fronteras.
+
+## Seguridad: qué protege cada capa
+1. **Guardia:** token → membresía vigente en `X-Copropiedad` → rol. Una ruta sin `@Roles` queda cerrada.
+2. **RLS:** cada consulta corre como `betty_app` (sin `BYPASSRLS`) con la copropiedad fijada en la transacción. En producción el usuario de conexión debe ser miembro de `betty_app`.
+3. **Auditoría:** solo se agrega; registra los accesos negados y las unidades creadas.
+
+El RLS aísla copropiedades, no propietarios: que cada uno vea solo sus unidades lo aplica la API.
+
+## Estado
+Fase 1. Pendiente: ingreso de Supabase en la web, migraciones contra Supabase, PWA, shadcn/ui, Playwright y los demás módulos.
+
+## Arquitectura
+- Documento: `docs/arquitectura/index.html` (necesita internet para los diagramas).
+- Decisiones: `docs/adr/`

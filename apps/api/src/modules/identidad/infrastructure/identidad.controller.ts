@@ -1,0 +1,32 @@
+import { Body, Controller, Get, HttpCode, Inject, Post, UnauthorizedException } from '@nestjs/common';
+import { ApiBearerAuth, ApiBody, ApiOkResponse, ApiTags, ApiUnauthorizedResponse } from '@nestjs/swagger';
+import { Ingreso, Perfil, Sesion } from '@betty/contracts';
+import { Actual, Peticion, Publico, SinCopropiedad } from '../../../plataforma/acceso';
+import { openapi, Valida } from '../../../plataforma/zod';
+import { Identidad } from '../application/identidad';
+
+@ApiTags('identidad')
+@Controller()
+export class IdentidadController {
+  constructor(@Inject(Identidad) private readonly identidad: Identidad) {}
+
+  @Publico()
+  @Post('sesion')
+  @HttpCode(200)
+  @ApiBody({ schema: openapi(Ingreso) })
+  @ApiOkResponse({ schema: openapi(Sesion) })
+  @ApiUnauthorizedResponse({ description: 'Correo o contraseña incorrectos' })
+  async ingresar(@Body(new Valida(Ingreso)) body: Ingreso): Promise<Sesion> {
+    const token = await this.identidad.ingresar(body.email, body.clave);
+    if (!token) throw new UnauthorizedException('Correo o contraseña incorrectos');
+    return { token };
+  }
+
+  @SinCopropiedad()
+  @Get('me')
+  @ApiBearerAuth()
+  @ApiOkResponse({ schema: openapi(Perfil) })
+  me(@Actual() a: Peticion) {
+    return this.identidad.perfil(a.usuarioId);
+  }
+}

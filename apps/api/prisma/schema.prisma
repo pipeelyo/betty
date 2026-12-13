@@ -1,0 +1,82 @@
+// Refleja prisma/migrations/*.sql, que es la fuente de verdad (roles y RLS van en SQL).
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+  schemas  = ["identidad", "copropiedad", "plataforma"]
+}
+
+model Usuario {
+  id         String      @id @db.Uuid
+  email      String      @unique
+  nombre     String
+  activo     Boolean     @default(true)
+  membresias Membresia[]
+
+  @@map("usuario")
+  @@schema("identidad")
+}
+
+model Membresia {
+  id            String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  copropiedadId String    @map("copropiedad_id") @db.Uuid
+  usuarioId     String    @map("usuario_id") @db.Uuid
+  rol           String
+  desde         DateTime  @default(now()) @db.Date
+  hasta         DateTime? @db.Date
+  usuario       Usuario   @relation(fields: [usuarioId], references: [id])
+
+  @@map("membresia")
+  @@schema("identidad")
+}
+
+model Copropiedad {
+  id     String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  nombre String
+  nit    String @unique
+  color  String @default("#0f766e")
+
+  @@map("copropiedad")
+  @@schema("copropiedad")
+}
+
+model Unidad {
+  id            String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  copropiedadId String      @map("copropiedad_id") @db.Uuid
+  torre         String
+  apto          String
+  coeficiente   Decimal     @db.Decimal(7, 4)
+  residentes    Residente[]
+
+  @@unique([copropiedadId, torre, apto])
+  @@map("unidad")
+  @@schema("copropiedad")
+}
+
+model Residente {
+  id            String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  copropiedadId String    @map("copropiedad_id") @db.Uuid
+  unidadId      String    @map("unidad_id") @db.Uuid
+  usuarioId     String    @map("usuario_id") @db.Uuid
+  tipo          String
+  hasta         DateTime? @db.Date
+  unidad        Unidad    @relation(fields: [unidadId], references: [id])
+
+  @@map("residente")
+  @@schema("copropiedad")
+}
+
+model Auditoria {
+  id            String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  copropiedadId String   @map("copropiedad_id") @db.Uuid
+  usuarioId     String   @map("usuario_id") @db.Uuid
+  accion        String
+  entidad       String
+  creado        DateTime @default(now()) @db.Timestamptz
+
+  @@map("auditoria")
+  @@schema("plataforma")
+}

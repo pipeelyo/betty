@@ -1,0 +1,33 @@
+import { Inject, Injectable } from '@nestjs/common';
+import type { CrearUnidad } from '@betty/contracts';
+import type { Peticion } from '../../plataforma/acceso';
+import { Datos } from '../../plataforma/datos';
+
+@Injectable()
+export class CopropiedadRepo {
+  constructor(@Inject(Datos) private readonly datos: Datos) {}
+
+  copropiedad(usuarioId: string, id: string) {
+    return this.datos.en({ usuarioId, copropiedadId: id }, (tx) => tx.copropiedad.findUnique({ where: { id }, select: { id: true, nombre: true, color: true } }));
+  }
+
+  /** `soloDe`: únicamente las unidades donde ese usuario reside hoy. */
+  unidades(a: Peticion, soloDe?: string) {
+    const hoy = new Date(new Date().toISOString().slice(0, 10));
+    return this.datos.en(a, (tx) =>
+      tx.unidad.findMany({
+        where: soloDe ? { residentes: { some: { usuarioId: soloDe, OR: [{ hasta: null }, { hasta: { gte: hoy } }] } } } : {},
+        orderBy: [{ torre: 'asc' }, { apto: 'asc' }],
+        take: 1000, // shortcut: sin paginación; agregarla antes de conjuntos de más de 1000 unidades
+      }),
+    );
+  }
+
+  crear(a: Peticion, datos: CrearUnidad) {
+    return this.datos.en(a, async (tx) => {
+      const unidad = await tx.unidad.create({ data: { ...datos, copropiedadId: a.copropiedadId } });
+      await this.datos.auditar(tx, a, 'unidad_creada', unidad.id);
+      return unidad;
+    });
+  }
+}
