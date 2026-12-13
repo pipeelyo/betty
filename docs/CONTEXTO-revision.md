@@ -5,10 +5,10 @@
 ## Tu papel
 Actúa como arquitecto de software senior y revisa la arquitectura de Betty. **No escribas código ni cambies archivos:** entrega un informe. Sé crítico: prefiero saber qué está mal o sobra antes de desarrollar.
 
-Material (si no puedes leer mi disco, adjunto los archivos):
-- Documento: `/Users/andresgarcia/Downloads/ARQ/betty-monorepo/docs/arquitectura/index.html`
-- Decisiones: `/Users/andresgarcia/Downloads/ARQ/betty-monorepo/docs/adr/`
-- Demo actual, solo como referencia de las reglas: `/Users/andresgarcia/Downloads/ARQ/betty/supabase/migrations/001_betty.sql`
+Material (si no puedes leer los archivos, adjunto los archivos):
+- Documento: `docs/arquitectura/index.html`
+- Decisiones: `docs/adr/`
+- Demo actual, solo como referencia de las reglas: `supabase/migrations/001_betty.sql` del repositorio de la demo (no está incluido aquí)
 - Marco teórico: https://arquibook.virtual.uniandes.edu.co/arti4109
 
 ## El problema
