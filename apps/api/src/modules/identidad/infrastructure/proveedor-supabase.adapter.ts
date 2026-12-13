@@ -28,7 +28,7 @@ export class ProveedorSupabase implements ProveedorIdentidad {
   }
 
   async crearCuenta(): Promise<never> {
-    throw new NotImplementedException('Falta conectar la invitación de Supabase Auth');
+    throw new NotImplementedException('No agregamos a la persona: Betty todavía no puede crear cuentas nuevas. Por ahora solo se puede agregar a quien ya está registrado en Betty.');
   }
 
   async verificar(token: string) {
