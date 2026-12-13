@@ -53,7 +53,7 @@ export function Tarjeta({ solicitud: s, copropiedadId, titulo, detalle, children
             Aprobar
           </Boton>
           <input className="campo min-w-0 sm:flex-1" aria-label="Motivo del rechazo" placeholder="Motivo del rechazo" maxLength={500} value={motivo} onChange={(e) => setMotivo(e.target.value)} />
-          <button className="rounded-lg border border-red-700 px-4 py-2 text-red-700 disabled:opacity-50" disabled={decidir.isPending || !motivo.trim()} onClick={() => decidir.mutate(false)}>
+          <button type="button" className="rounded-lg border border-red-700 px-4 py-2 text-red-700 disabled:opacity-50" disabled={decidir.isPending || !motivo.trim()} onClick={() => decidir.mutate(false)}>
             Rechazar
           </button>
         </div>

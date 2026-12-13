@@ -73,7 +73,7 @@ function Lista({ copropiedad, abrir }: { copropiedad: MiCopropiedad; abrir: (id:
       <ul className="space-y-3">
         {lista.data?.map((a) => (
           <li key={a.id}>
-            <button className="tarjeta flex w-full items-center gap-3 text-left hover:border-[var(--marca)]" onClick={() => abrir(a.id)}>
+            <button type="button" className="tarjeta flex w-full items-center gap-3 text-left hover:border-[var(--marca)]" onClick={() => abrir(a.id)}>
               <span className="min-w-0 flex-1">
                 <span className="block font-semibold">{a.titulo}</span>
                 <span className="block text-sm text-slate-500">
@@ -111,7 +111,7 @@ function Detalle({ id, copropiedad, volver }: { id: string; copropiedad: MiCopro
     return (
       <section className="space-y-4">
         {consulta.error ? <ErrorAmistoso error={consulta.error} reintentar={consulta.refetch} /> : <Esqueleto />}
-        <button className="text-sm underline" onClick={volver}>
+        <button type="button" className="text-sm underline" onClick={volver}>
           Volver a las asambleas
         </button>
       </section>
@@ -121,7 +121,7 @@ function Detalle({ id, copropiedad, volver }: { id: string; copropiedad: MiCopro
 
   return (
     <section className="space-y-4">
-      <button className="text-sm text-[var(--marca)] underline print:hidden" onClick={volver}>
+      <button type="button" className="text-sm text-[var(--marca)] underline print:hidden" onClick={volver}>
         ← Asambleas
       </button>
       <div className="tarjeta space-y-2">
@@ -168,19 +168,19 @@ function Detalle({ id, copropiedad, volver }: { id: string; copropiedad: MiCopro
                   </span>
                 </span>
                 {u.puedeRegistrar && (
-                  <button className="boton text-sm" disabled={actuar.isPending} onClick={() => hacer('Asistencia registrada', `/asambleas/${id}/asistencia`, { unidadId: u.unidadId })}>
+                  <button type="button" className="boton text-sm" disabled={actuar.isPending} onClick={() => hacer('Asistencia registrada', `/asambleas/${id}/asistencia`, { unidadId: u.unidadId })}>
                     Registrar asistencia
                   </button>
                 )}
                 {u.puedeRevocar && (
-                  <button className="text-sm text-red-700 underline" disabled={actuar.isPending} onClick={() => hacer('Poder revocado', `/asambleas/${id}/poderes/${u.unidadId}`, undefined, 'DELETE')}>
+                  <button type="button" className="text-sm text-red-700 underline" disabled={actuar.isPending} onClick={() => hacer('Poder revocado', `/asambleas/${id}/poderes/${u.unidadId}`, undefined, 'DELETE')}>
                     Revocar poder
                   </button>
                 )}
                 {u.puedeDarPoder && (
                   <form className="flex w-full flex-wrap gap-2" action={(d) => hacer('Poder otorgado', `/asambleas/${id}/poderes`, { unidadId: u.unidadId, email: d.get('email') })}>
                     <input className="campo max-w-xs flex-1" name="email" type="email" placeholder="Correo de quien te representa" aria-label={`Correo del apoderado de ${u.unidad}`} required />
-                    <button className="rounded-lg border border-slate-300 px-3 text-sm" disabled={actuar.isPending}>
+                    <button type="submit" className="rounded-lg border border-slate-300 px-3 text-sm" disabled={actuar.isPending}>
                       Dar poder
                     </button>
                   </form>
@@ -221,14 +221,14 @@ function Detalle({ id, copropiedad, volver }: { id: string; copropiedad: MiCopro
             <div key={u.unidadId} className="flex flex-wrap items-center gap-2 print:hidden">
               <span className="text-sm">Voto de {u.unidad}:</span>
               {v.opciones.map((o, i) => (
-                <button key={o} className="boton" disabled={actuar.isPending} onClick={() => hacer('Voto registrado', `/votaciones/${v.id}/votos`, { unidadId: u.unidadId, opcion: i })}>
+                <button type="button" key={o} className="boton" disabled={actuar.isPending} onClick={() => hacer('Voto registrado', `/votaciones/${v.id}/votos`, { unidadId: u.unidadId, opcion: i })}>
                   {o}
                 </button>
               ))}
             </div>
           ))}
           {admin && v.estado === 'abierta' && (
-            <button className="rounded-lg border border-slate-300 px-4 py-2 text-sm print:hidden" disabled={actuar.isPending} onClick={() => hacer('Votación cerrada', `/votaciones/${v.id}/cierre`)}>
+            <button type="button" className="rounded-lg border border-slate-300 px-4 py-2 text-sm print:hidden" disabled={actuar.isPending} onClick={() => hacer('Votación cerrada', `/votaciones/${v.id}/cierre`)}>
               Cerrar votación
             </button>
           )}
@@ -266,7 +266,7 @@ function Detalle({ id, copropiedad, volver }: { id: string; copropiedad: MiCopro
 
       {a.estado === 'cerrada' && (
         <div className="space-y-8">
-          <button className="boton print:hidden" onClick={() => window.print()}>
+          <button type="button" className="boton print:hidden" onClick={() => window.print()}>
             Imprimir acta
           </button>
           <div className="hidden gap-16 pt-12 print:flex">

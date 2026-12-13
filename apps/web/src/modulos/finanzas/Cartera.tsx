@@ -116,7 +116,7 @@ function Cuenta({ cuenta: c, copropiedadId, admin }: { cuenta: CuentaUnidad; cop
           <input type="checkbox" checked={c.arrendatarioPaga} disabled={permitir.isPending} onChange={(e) => permitir.mutate(e.target.checked)} /> Mi arrendatario puede ver y pagar esta cuenta
         </label>
       )}
-      <button className="text-sm text-teal-700 underline" onClick={() => setAbierta(!abierta)} aria-expanded={abierta}>
+      <button type="button" className="text-sm text-teal-700 underline" onClick={() => setAbierta(!abierta)} aria-expanded={abierta}>
         {abierta ? 'Ocultar movimientos' : 'Ver movimientos'}
       </button>
       {abierta && (

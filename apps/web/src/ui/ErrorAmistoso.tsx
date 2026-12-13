@@ -72,7 +72,7 @@ export function ErrorAmistoso({ error, titulo = '¡Ups! Algo salió mal', reinte
   return (
     <Aviso rol="alert" dibujo={<Robot />} titulo={titulo} texto={explicar(error)}>
       <Inicio className={PRINCIPAL} />
-      <button className={SECUNDARIO} onClick={reintentar ?? (() => location.reload())}>
+      <button type="button" className={SECUNDARIO} onClick={reintentar ?? (() => location.reload())}>
         Intentar de nuevo
       </button>
     </Aviso>
@@ -83,7 +83,7 @@ export function ErrorAmistoso({ error, titulo = '¡Ups! Algo salió mal', reinte
 export function SinDatos({ que, texto, reintentar }: { que: string; texto: string; reintentar: () => void }) {
   return (
     <Aviso rol="status" dibujo={<Portapapeles />} titulo={`¡Ups! No encontramos ${que}`} texto={texto}>
-      <button className={PRINCIPAL} onClick={reintentar}>
+      <button type="button" className={PRINCIPAL} onClick={reintentar}>
         Intentar de nuevo
       </button>
       <Inicio className={SECUNDARIO} />

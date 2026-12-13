@@ -24,7 +24,7 @@ export function Verificar() {
           <p className="text-sm text-slate-600">
             Emitido el {v.data.emitido} · código <span className="font-mono">{codigo.toUpperCase()}</span>
           </p>
-          <button className="boton print:hidden" onClick={() => window.print()}>
+          <button type="button" className="boton print:hidden" onClick={() => window.print()}>
             Imprimir
           </button>
         </article>

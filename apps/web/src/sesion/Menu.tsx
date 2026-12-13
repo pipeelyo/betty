@@ -110,11 +110,11 @@ export function Menu({ perfil, mias, activa, secciones, actual, alSalir, childre
             <span className="grid size-9 shrink-0 place-items-center rounded-full bg-[color-mix(in_srgb,var(--marca)_15%,white)] text-sm font-semibold text-[var(--marca)]">{iniciales}</span>
             {!recogido && <span className="min-w-0 truncate text-sm font-medium text-slate-800">{perfil.nombre}</span>}
           </div>
-          <button className={`w-full border-transparent text-slate-600 hover:bg-slate-100 ${fila}`} onClick={alSalir} aria-label="Salir" title={recogido ? 'Salir' : undefined}>
+          <button type="button" className={`w-full border-transparent text-slate-600 hover:bg-slate-100 ${fila}`} onClick={alSalir} aria-label="Salir" title={recogido ? 'Salir' : undefined}>
             <Icono trazo={SALIR} />
             {!recogido && 'Salir'}
           </button>
-          <button className={`w-full border-transparent text-slate-500 hover:bg-slate-100 ${fila}`} onClick={recoger} aria-expanded={!recogido} aria-label={recogido ? 'Desplegar menú' : 'Recoger menú'} title={recogido ? 'Desplegar menú' : undefined}>
+          <button type="button" className={`w-full border-transparent text-slate-500 hover:bg-slate-100 ${fila}`} onClick={recoger} aria-expanded={!recogido} aria-label={recogido ? 'Desplegar menú' : 'Recoger menú'} title={recogido ? 'Desplegar menú' : undefined}>
             <Icono trazo={RECOGER} className={recogido ? 'rotate-180' : ''} />
             {!recogido && 'Recoger'}
           </button>
@@ -129,7 +129,7 @@ export function Menu({ perfil, mias, activa, secciones, actual, alSalir, childre
               {perfil.nombre} · {rol}
             </p>
           </div>
-          <button className="ml-auto rounded-lg border border-white/40 px-3 py-1 text-sm" onClick={alSalir}>
+          <button type="button" className="ml-auto rounded-lg border border-white/40 px-3 py-1 text-sm" onClick={alSalir}>
             Salir
           </button>
         </div>
