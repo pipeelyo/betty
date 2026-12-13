@@ -1,0 +1,110 @@
+import { ROLES_CREABLES, type MiCopropiedad, type Rol, type Unidad, type Usuario } from '@betty/contracts';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useState } from 'react';
+import { api } from '../../api/cliente';
+import { NOMBRES_ROL } from '../../sesion/roles';
+import { Boton } from '../../ui/Boton';
+import { ErrorAmistoso } from '../../ui/ErrorAmistoso';
+import { Esqueleto } from '../../ui/Esqueleto';
+import { Titulo } from '../../ui/Icono';
+
+export function Residentes({ copropiedad }: { copropiedad: MiCopropiedad }) {
+  const cache = useQueryClient();
+  const id = copropiedad.id;
+  const [rol, setRol] = useState<Rol>('propietario');
+  const conUnidad = rol === 'propietario' || rol === 'arrendatario';
+  const lista = useQuery({ queryKey: ['usuarios', id], queryFn: () => api<Usuario[]>('/usuarios', { copropiedad: id }) });
+  const unidades = useQuery({ queryKey: ['unidades', id], queryFn: () => api<Unidad[]>('/unidades', { copropiedad: id }) });
+  const refrescar = () => cache.invalidateQueries({ queryKey: ['usuarios', id] });
+  const crear = useMutation({ meta: { ok: 'Persona agregada' }, mutationFn: (cuerpo: object) => api('/usuarios', { copropiedad: id, cuerpo }), onSuccess: refrescar });
+  const retirar = useMutation({
+    meta: { ok: 'Acceso retirado' },
+    mutationFn: (u: Usuario) => api('/usuarios/retiro', { copropiedad: id, cuerpo: { usuarioId: u.usuarioId, rol: u.rol } }),
+    onSettled: refrescar,
+  });
+
+  return (
+    <section className="space-y-4">
+      <Titulo icono="residentes">Residentes</Titulo>
+      <form
+        className="tarjeta grid gap-3 sm:grid-cols-2"
+        onSubmit={(e) => {
+          e.preventDefault();
+          const formulario = e.currentTarget;
+          const d = new FormData(formulario);
+          crear.mutate(
+            { nombre: d.get('nombre'), email: d.get('email'), rol, ...(conUnidad ? { unidadId: d.get('unidadId') } : {}), vota: d.has('vota') },
+            { onSuccess: () => formulario.reset() },
+          );
+        }}
+      >
+        <label>
+          Nombre
+          <input className="campo" name="nombre" required maxLength={120} />
+        </label>
+        <label>
+          Correo
+          <input className="campo" name="email" type="email" required />
+        </label>
+        <label>
+          Perfil
+          <select className="campo" value={rol} onChange={(e) => setRol(e.target.value as Rol)}>
+            {ROLES_CREABLES.map((r) => (
+              <option key={r} value={r}>
+                {NOMBRES_ROL[r]}
+              </option>
+            ))}
+          </select>
+        </label>
+        {conUnidad && (
+          <label>
+            Unidad
+            <select className="campo" name="unidadId" required>
+              {unidades.data?.map((u) => (
+                <option key={u.id} value={u.id}>
+                  Torre {u.torre} · {u.apto}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+        {rol === 'propietario' && (
+          <label className="flex items-center gap-2">
+            <input type="checkbox" name="vota" /> Vota en asambleas por la unidad
+          </label>
+        )}
+        <Boton className="sm:col-start-2" cargando={crear.isPending}>
+          Agregar persona
+        </Boton>
+      </form>
+
+      {lista.isLoading && <Esqueleto />}
+      {lista.error && !lista.data && <ErrorAmistoso error={lista.error} reintentar={lista.refetch} />}
+      <ul className="space-y-3">
+        {lista.data?.map((u) => (
+          <li key={`${u.usuarioId}/${u.rol}`} className="tarjeta flex flex-wrap items-center gap-3">
+            <div className="mr-auto min-w-0">
+              <p className="font-medium">
+                {u.nombre} <span className="rounded-full bg-slate-100 px-2 py-0.5 text-sm font-normal text-slate-700">{NOMBRES_ROL[u.rol]}</span>
+              </p>
+              <p className="truncate text-sm text-slate-600">
+                {u.email}
+                {u.unidades.map((x) => ` · ${x.unidad}${x.vota ? ' (vota)' : ''}`)}
+              </p>
+            </div>
+            {u.rol !== 'admin' && (
+              <button
+                type="button"
+                className="text-sm text-red-700 underline disabled:opacity-50"
+                disabled={retirar.isPending}
+                onClick={() => confirm(`¿Retirar el acceso de ${u.nombre} como ${NOMBRES_ROL[u.rol].toLowerCase()}?`) && retirar.mutate(u)}
+              >
+                Retirar
+              </button>
+            )}
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}

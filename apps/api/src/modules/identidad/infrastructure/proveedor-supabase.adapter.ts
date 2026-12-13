@@ -16,6 +16,10 @@ export class ProveedorSupabase implements ProveedorIdentidad {
     throw new NotImplementedException('El ingreso se hace en Supabase Auth');
   }
 
+  async crearCuenta(): Promise<never> {
+    throw new NotImplementedException('Falta conectar la invitación de Supabase Auth');
+  }
+
   async verificar(token: string) {
     try {
       return (await jwtVerify(token, this.llaves, { issuer: this.emisor, audience: 'authenticated' })).payload.sub ?? null;

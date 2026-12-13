@@ -1,4 +1,11 @@
+import type { Rol } from '@betty/contracts';
 import type { Membresia } from '../domain/membresia';
+
+/** Quién hace el cambio y en qué copropiedad. */
+export interface Actor {
+  usuarioId: string;
+  copropiedadId: string;
+}
 
 export const PROVEEDOR_IDENTIDAD = Symbol('PROVEEDOR_IDENTIDAD');
 export interface ProveedorIdentidad {
@@ -6,6 +13,8 @@ export interface ProveedorIdentidad {
   ingresar(email: string, clave: string): Promise<string | null>;
   /** Id del usuario, o null si el token no es válido. */
   verificar(token: string): Promise<string | null>;
+  /** Id con el que la persona podrá entrar. */
+  crearCuenta(email: string): Promise<string>;
 }
 
 export const REPOSITORIO_IDENTIDAD = Symbol('REPOSITORIO_IDENTIDAD');
@@ -19,4 +28,8 @@ export interface RepositorioIdentidad {
   usuario(id: string): Promise<Usuario | null>;
   usuarioPorEmail(email: string): Promise<Usuario | null>;
   membresias(usuarioId: string): Promise<Membresia[]>;
+  crearUsuario(quien: Actor, usuario: { id: string; email: string; nombre: string }): Promise<void>;
+  miembros(copropiedadId: string): Promise<(Membresia & { usuario: Usuario })[]>;
+  agregarMembresia(quien: Actor, usuarioId: string, rol: Rol): Promise<void>;
+  cerrarMembresias(quien: Actor, usuarioId: string, rol: Rol, hasta: Date): Promise<number>;
 }

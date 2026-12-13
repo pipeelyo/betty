@@ -27,3 +27,6 @@ INSERT INTO solicitudes.solicitud (copropiedad_id, unidad_id, solicitante_id, re
   ('10000000-0000-4000-8000-00000000000a', '20000000-0000-4000-8000-000000000302', '00000000-0000-4000-8000-000000000003', true, 'P-EJEMPLO1', 'mudanza', 'espera_propietario', current_date + 7, 'Mudanza de salida, camión pequeño');
 INSERT INTO finanzas.movimiento (copropiedad_id, unidad_id, tipo, concepto, valor, vence) VALUES
   ('10000000-0000-4000-8000-00000000000a', '20000000-0000-4000-8000-000000000302', 'cargo', 'Administración del mes', 350000, current_date);
+INSERT INTO operacion.zona_comun (copropiedad_id, nombre, descripcion) VALUES
+  ('10000000-0000-4000-8000-00000000000a', 'Salón social', 'Capacidad 40 personas'),
+  ('10000000-0000-4000-8000-00000000000a', 'Zona BBQ', 'Junto a la portería');

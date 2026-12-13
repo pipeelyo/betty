@@ -2,20 +2,11 @@ import type { MiCopropiedad, Perfil } from '@betty/contracts';
 import { useState, type CSSProperties, type ReactNode } from 'react';
 import { NavLink, useNavigate } from 'react-router';
 import { Hoja, Icono } from '../ui/Icono';
+import { NOMBRES_ROL } from './roles';
 import { usePendientes } from './usePendientes';
 
-export type Seccion = 'unidades' | 'comunicados' | 'asambleas' | 'permisos' | 'certificados' | 'cartera';
-const NOMBRES: Record<Seccion, string> = { unidades: 'Unidades', comunicados: 'Comunicados', asambleas: 'Asambleas', permisos: 'Permisos', certificados: 'Certificados', cartera: 'Cartera' };
-const ROLES: Record<string, string> = {
-  admin: 'Administración',
-  consejo: 'Consejo',
-  revisor: 'Revisoría fiscal',
-  contador: 'Contabilidad',
-  comite: 'Comité de convivencia',
-  propietario: 'Propietario',
-  arrendatario: 'Arrendatario',
-  porteria: 'Portería',
-};
+export type Seccion = 'unidades' | 'residentes' | 'comunicados' | 'asambleas' | 'reservas' | 'porteria' | 'permisos' | 'certificados' | 'cartera' | 'ajustes';
+const NOMBRES: Record<Seccion, string> = { unidades: 'Unidades', residentes: 'Residentes', reservas: 'Reservas', porteria: 'Portería', ajustes: 'Ajustes', comunicados: 'Comunicados', asambleas: 'Asambleas', permisos: 'Permisos', certificados: 'Certificados', cartera: 'Cartera' };
 const CLAVE_RECOGIDO = 'betty_menu_recogido';
 
 const Insignia = ({ n, className = '' }: { n?: number; className?: string }) =>
@@ -43,7 +34,7 @@ export function Menu({ perfil, mias, activa, secciones, actual, alSalir, childre
     localStorage.setItem(CLAVE_RECOGIDO, recogido ? '0' : '1');
     setRecogido(!recogido);
   };
-  const rol = activa.roles.map((r) => ROLES[r] ?? r).join(' · ');
+  const rol = activa.roles.map((r) => NOMBRES_ROL[r] ?? r).join(' · ');
   const iniciales = perfil.nombre.split(' ').slice(0, 2).map((p) => p[0]).join('').toUpperCase();
   const ruta = (s: Seccion) => (s === 'unidades' ? `/c/${activa.id}` : `/c/${activa.id}/${s}`);
   const selector = (etiqueta: string, className: string) =>

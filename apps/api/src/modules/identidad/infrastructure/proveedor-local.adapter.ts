@@ -1,4 +1,4 @@
-import { createHash, timingSafeEqual } from 'node:crypto';
+import { createHash, randomUUID, timingSafeEqual } from 'node:crypto';
 import { jwtVerify, SignJWT } from 'jose';
 import type { ProveedorIdentidad, RepositorioIdentidad } from '../application/puertos';
 
@@ -21,6 +21,11 @@ export class ProveedorLocal implements ProveedorIdentidad {
     const u = await this.repo.usuarioPorEmail(email);
     if (!u?.activo || !igual(clave, this.clave)) return null;
     return new SignJWT().setProtectedHeader({ alg: 'HS256' }).setSubject(u.id).setExpirationTime('1h').sign(this.llave);
+  }
+
+  /** En local basta un id nuevo: entra con DEV_PASSWORD. */
+  async crearCuenta() {
+    return randomUUID();
   }
 
   async verificar(token: string) {

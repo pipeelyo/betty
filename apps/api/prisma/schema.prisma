@@ -6,7 +6,7 @@ generator client {
 datasource db {
   provider = "postgresql"
   url      = env("DATABASE_URL")
-  schemas  = ["identidad", "copropiedad", "solicitudes", "finanzas", "documentos", "comunicaciones", "gobierno", "plataforma"]
+  schemas  = ["identidad", "copropiedad", "solicitudes", "finanzas", "documentos", "comunicaciones", "gobierno", "operacion", "porteria", "plataforma"]
 }
 
 model Usuario {
@@ -292,4 +292,59 @@ model Voto {
   @@unique([votacionId, unidadId])
   @@map("voto")
   @@schema("gobierno")
+}
+
+model ZonaComun {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  copropiedadId String @map("copropiedad_id") @db.Uuid
+  nombre String
+  descripcion String @default("")
+
+  @@unique([copropiedadId, nombre])
+  @@map("zona_comun")
+  @@schema("operacion")
+}
+
+model Reserva {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  copropiedadId String @map("copropiedad_id") @db.Uuid
+  zonaId String @map("zona_id") @db.Uuid
+  unidadId String @map("unidad_id") @db.Uuid
+  solicitudId String? @unique @map("solicitud_id") @db.Uuid
+  fecha DateTime @db.Date
+  desde String
+  hasta String
+  activa Boolean @default(true)
+  cancelada Boolean @default(false)
+
+  @@map("reserva")
+  @@schema("operacion")
+}
+
+model Visitante {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  copropiedadId String @map("copropiedad_id") @db.Uuid
+  unidadId String @map("unidad_id") @db.Uuid
+  nombre String
+  placa String?
+  fecha DateTime @db.Date
+  autorizadoPor String @map("autorizado_por") @db.Uuid
+  ingreso DateTime? @db.Timestamptz
+  salida DateTime? @db.Timestamptz
+
+  @@map("visitante")
+  @@schema("porteria")
+}
+
+model Paquete {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  copropiedadId String @map("copropiedad_id") @db.Uuid
+  unidadId String @map("unidad_id") @db.Uuid
+  descripcion String
+  recibido DateTime @default(now()) @db.Timestamptz
+  entregado DateTime? @db.Timestamptz
+  entregadoA String? @map("entregado_a")
+
+  @@map("paquete")
+  @@schema("porteria")
 }

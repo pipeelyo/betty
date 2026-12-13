@@ -44,6 +44,35 @@ export class CopropiedadRepo {
     return this.datos.en(a, (tx) => tx.copropiedad.findUnique({ where: { id: a.copropiedadId }, select: { reglas: true } }));
   }
 
+  ajustes(a: Peticion) {
+    return this.datos.en(a, (tx) => tx.copropiedad.findUniqueOrThrow({ where: { id: a.copropiedadId } }));
+  }
+
+  guardarAjustes(a: Peticion, data: { nombre: string; color: string; reglas: object }) {
+    return this.datos.en(a, async (tx) => {
+      await tx.copropiedad.updateMany({ where: { id: a.copropiedadId }, data });
+      await this.datos.auditar(tx, a, 'ajustes_cambiados', a.copropiedadId);
+    });
+  }
+
+  /** false si esa persona ya reside así en la unidad. Si vota, deja de votar quien lo hacía. */
+  agregarResidente(a: Peticion, r: { usuarioId: string; unidadId: string; tipo: string; vota: boolean }) {
+    const hoy = new Date(diaColombia());
+    return this.datos.en(a, async (tx) => {
+      const actual = { OR: [{ hasta: null }, { hasta: { gte: hoy } }] };
+      if (await tx.residente.findFirst({ where: { unidadId: r.unidadId, usuarioId: r.usuarioId, tipo: r.tipo, ...actual } })) return false;
+      if (r.vota) await tx.residente.updateMany({ where: { unidadId: r.unidadId }, data: { vota: false } });
+      await tx.residente.createMany({ data: { ...r, copropiedadId: a.copropiedadId, desde: hoy } });
+      await this.datos.auditar(tx, a, 'residente_agregado', `${r.unidadId}/${r.usuarioId}`);
+      return true;
+    });
+  }
+
+  async retirarResidente(a: Peticion, usuarioId: string, tipo: string) {
+    const ayer = new Date(Date.parse(diaColombia()) - 86_400_000);
+    await this.datos.en(a, (tx) => tx.residente.updateMany({ where: { usuarioId, tipo, OR: [{ hasta: null }, { hasta: { gt: ayer } }] }, data: { hasta: ayer, vota: false } }));
+  }
+
   permitirPagoArrendatario(a: Peticion, unidadId: string, permite: boolean) {
     return this.datos.en(a, async (tx) => {
       await tx.unidad.update({ where: { id: unidadId }, data: { arrendatarioPaga: permite } });

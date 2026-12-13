@@ -1,5 +1,5 @@
 import { ConflictException, Inject, Injectable, NotFoundException } from '@nestjs/common';
-import type { CrearUnidad, MiCopropiedad, Rol, Unidad } from '@betty/contracts';
+import type { Ajustes, CrearUnidad, CrearUsuario, MiCopropiedad, RetirarUsuario, Rol, Unidad, Usuario } from '@betty/contracts';
 import type { Peticion } from '../../plataforma/acceso';
 import { Identidad } from '../identidad';
 import { CopropiedadRepo } from './copropiedad.repo';
@@ -41,6 +41,49 @@ export class CopropiedadService {
   /** Parámetros del reglamento de la copropiedad; lo que no esté configurado lo pone cada módulo. */
   async reglas(a: Peticion): Promise<Record<string, unknown>> {
     return ((await this.repo.reglas(a))?.reglas ?? {}) as Record<string, unknown>;
+  }
+
+  async usuarios(a: Peticion): Promise<Usuario[]> {
+    const [miembros, residentes] = await Promise.all([this.identidad.miembros(a.copropiedadId), this.repo.residentes(a)]);
+    const vistos = new Map<string, Usuario>();
+    for (const m of miembros)
+      vistos.set(`${m.usuarioId}/${m.rol}`, {
+        ...m,
+        unidades: residentes.filter((r) => r.usuarioId === m.usuarioId && r.tipo === m.rol).map((r) => ({ unidad: etiqueta(r.unidad), vota: r.vota })),
+      });
+    return [...vistos.values()];
+  }
+
+  async crearUsuario(a: Peticion, u: CrearUsuario) {
+    if (u.unidadId && !(await this.repo.porIds(a, [u.unidadId])).length) throw new NotFoundException('Unidad no encontrada');
+    const usuarioId = await this.identidad.alta(a, u);
+    if (u.unidadId && !(await this.repo.agregarResidente(a, { usuarioId, unidadId: u.unidadId, tipo: u.rol, vota: u.rol === 'propietario' && u.vota })))
+      throw new ConflictException('Esa persona ya está registrada en la unidad');
+    return { usuarioId };
+  }
+
+  async retirarUsuario(a: Peticion, { usuarioId, rol }: RetirarUsuario) {
+    if (!(await this.identidad.baja(a, usuarioId, rol))) throw new NotFoundException('Esa persona no tiene ese rol');
+    if (rol === 'propietario' || rol === 'arrendatario') await this.repo.retirarResidente(a, usuarioId, rol);
+  }
+
+  async ajustes(a: Peticion): Promise<Ajustes> {
+    const c = await this.repo.ajustes(a);
+    const r = (c.reglas ?? {}) as Record<string, number>;
+    return {
+      nombre: c.nombre,
+      color: c.color,
+      quorumMinimo: Math.round((r.quorumMinimo ?? 0.5) * 100),
+      calificada: Math.round((r.calificada ?? 0.7) * 100),
+      maxPoderes: r.maxPoderes ?? 2,
+      diasConvocatoria: r.diasConvocatoria ?? 15,
+    };
+  }
+
+  async guardarAjustes(a: Peticion, { nombre, color, quorumMinimo, calificada, maxPoderes, diasConvocatoria }: Ajustes) {
+    const reglas = { ...(await this.reglas(a)), quorumMinimo: quorumMinimo / 100, calificada: calificada / 100, maxPoderes, diasConvocatoria };
+    await this.repo.guardarAjustes(a, { nombre, color, reglas });
+    return this.ajustes(a);
   }
 
   async permitirPagoArrendatario(a: Peticion, unidadId: string, permite: boolean) {

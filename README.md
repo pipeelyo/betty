@@ -25,14 +25,16 @@ pnpm test
 |---|---|
 | `apps/api/src/plataforma` | Acceso a datos con contexto, guardia de acceso, validación |
 | `apps/api/src/modules/identidad` | Hexagonal: usuarios, membresías, ingreso |
-| `apps/api/src/modules/copropiedad` | Simple: copropiedades y unidades |
+| `apps/api/src/modules/copropiedad` | Simple: copropiedades, unidades, personas, marca y reglamento |
 | `apps/api/src/modules/solicitudes` | Simple: permisos; los estados están en `domain/estados.ts` |
 | `apps/api/src/modules/finanzas` | Hexagonal: libro de movimientos, imputación, recibos |
 | `apps/api/src/modules/documentos` | Simple: certificados y verificación pública |
 | `apps/api/src/modules/comunicaciones` | Hexagonal: comunicados por grupo |
 | `apps/api/src/modules/gobierno` | Hexagonal: asambleas, poderes, quórum, votaciones y acta |
+| `apps/api/src/modules/operacion` | Simple: zonas comunes y reservas, aprobadas con el flujo de `solicitudes` |
+| `apps/api/src/modules/porteria` | Simple: visitantes y paquetes; borrado a los 90 días |
 | `apps/api/prisma` | Migraciones SQL (fuente de verdad), esquema de Prisma y datos de ejemplo |
-| `apps/web` | React: ingreso, copropiedad activa, unidades, permisos, certificados, cartera, comunicados, asambleas |
+| `apps/web` | React: ingreso, copropiedad activa, unidades, permisos, certificados, cartera, comunicados, asambleas, reservas, portería, residentes, ajustes |
 | `packages/contracts` | Esquemas Zod compartidos; de ellos sale el OpenAPI |
 
 **Agregar un módulo:** carpeta en `modules/` con `index.ts`, su esquema y políticas RLS en una migración nueva, e importarlo en `app.module.ts`. `test/fronteras.test.ts` impide saltarse las fronteras.
@@ -45,13 +47,15 @@ pnpm test
 El RLS aísla copropiedades, no propietarios: que cada uno vea solo sus unidades lo aplica la API.
 
 ## Estado
-Fases 1 a 4: permisos, certificados, cartera, comunicados y asambleas.
+Fases 1 a 5: permisos, certificados, cartera, comunicados, asambleas, reservas, portería, residentes y marca.
 
 Límites conocidos de la fase 3: pagos simulados; sin intereses automáticos, saldo a favor, reversos, presupuesto ni conciliación bancaria; el certificado se consulta e imprime desde la web (sin PDF ni plantillas).
 
 Límites conocidos de la fase 4: los comunicados solo se ven en la app (sin correo) y lo leído se recuerda por navegador; las asambleas no tienen segunda convocatoria, el apoderado debe ser usuario de la copropiedad y el acta se imprime desde la web con la asistencia y los totales, sin pasar por `documentos`.
 
-Reglas de asamblea por defecto (se cambian en `copropiedad.reglas`; **confirmarlas con un abogado**): quórum de más del 50 % de los coeficientes y al menos dos unidades; mayoría simple sobre lo presente y calificada del 70 % del total; máximo 2 poderes por apoderado; la ordinaria se convoca con 15 días.
+Límites conocidos de la fase 5: las personas nuevas entran en local con `DEV_PASSWORD` y en producción falta la invitación de Supabase; no se crean copropiedades ni más administradores desde la app; las reservas no tienen tarifas ni horarios por zona, y las zonas no se editan ni se borran; portería sin minuta ni parqueadero de visitantes.
+
+Reglas de asamblea por defecto (se cambian en Ajustes; **confirmarlas con un abogado**): quórum de más del 50 % de los coeficientes y al menos dos unidades; mayoría simple sobre lo presente y calificada del 70 % del total; máximo 2 poderes por apoderado; la ordinaria se convoca con 15 días.
 
 Pendiente: ingreso de Supabase en la web, migraciones contra Supabase, PWA, shadcn/ui, Playwright y los demás módulos.
 

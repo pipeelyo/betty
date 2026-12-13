@@ -1,6 +1,6 @@
-import type { Perfil, Rol } from '@betty/contracts';
+import { diaColombia, type Perfil, type Rol } from '@betty/contracts';
 import { vigente } from '../domain/membresia';
-import type { ProveedorIdentidad, RepositorioIdentidad } from './puertos';
+import type { Actor, ProveedorIdentidad, RepositorioIdentidad } from './puertos';
 
 export class Identidad {
   constructor(
@@ -31,6 +31,29 @@ export class Identidad {
     const u = await this.repo.usuarioPorEmail(email);
     if (!u?.activo || !(await this.rolesEn(u.id, copropiedadId)).length) return null;
     return { id: u.id, nombre: u.nombre };
+  }
+
+  /** Crea la persona si no existe y le da el rol en la copropiedad. Devuelve su id. */
+  async alta(q: Actor, { email, nombre, rol }: { email: string; nombre: string; rol: Rol }): Promise<string> {
+    const correo = email.toLowerCase();
+    let id = (await this.repo.usuarioPorEmail(correo))?.id;
+    if (!id) {
+      id = await this.proveedor.crearCuenta(correo);
+      await this.repo.crearUsuario(q, { id, email: correo, nombre });
+    }
+    if (!(await this.rolesEn(id, q.copropiedadId)).includes(rol)) await this.repo.agregarMembresia(q, id, rol);
+    return id;
+  }
+
+  /** Personas con una membresía vigente en la copropiedad. */
+  async miembros(copropiedadId: string) {
+    const ahora = new Date();
+    return (await this.repo.miembros(copropiedadId)).filter((m) => vigente(m, ahora)).map((m) => ({ usuarioId: m.usuario.id, nombre: m.usuario.nombre, email: m.usuario.email, rol: m.rol }));
+  }
+
+  /** Cierra la membresía desde ya; la historia se conserva. */
+  baja(q: Actor, usuarioId: string, rol: Rol) {
+    return this.repo.cerrarMembresias(q, usuarioId, rol, new Date(Date.parse(diaColombia()) - 86_400_000));
   }
 
   async perfil(usuarioId: string): Promise<Perfil | null> {

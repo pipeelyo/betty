@@ -9,6 +9,10 @@ import { Certificados } from '../modulos/documentos/Certificados';
 import { Cartera } from '../modulos/finanzas/Cartera';
 import { Permisos } from '../modulos/solicitudes/Permisos';
 import { Comunicados } from '../modulos/comunicaciones/Comunicados';
+import { Ajustes } from '../modulos/copropiedad/Ajustes';
+import { Residentes } from '../modulos/copropiedad/Residentes';
+import { Reservas } from '../modulos/operacion/Reservas';
+import { Porteria } from '../modulos/porteria/Porteria';
 import { Unidades } from '../modulos/copropiedad/Unidades';
 import { Asambleas } from '../modulos/gobierno/Asambleas';
 import { Menu, type Seccion } from './Menu';
@@ -51,15 +55,19 @@ function Activa({ perfil, mias, alSalir }: { perfil: Perfil; mias: MiCopropiedad
   // La API decide el acceso; esto solo oculta lo que respondería 403.
   const ve: Record<Seccion, boolean> = {
     unidades: activa.roles.some((r) => r !== 'comite'),
+    residentes: tiene('admin'),
     comunicados: activa.roles.some((r) => r !== 'comite'),
     asambleas: tiene('admin', 'consejo', 'revisor', 'contador', 'propietario', 'arrendatario'),
+    reservas: tiene('admin', 'propietario', 'arrendatario', 'porteria'),
+    porteria: tiene('admin', 'porteria', 'propietario', 'arrendatario'),
     permisos: tiene('admin', 'consejo', 'propietario', 'arrendatario', 'porteria'),
     certificados: tiene('admin', 'revisor', 'propietario', 'arrendatario'),
     cartera: tiene('admin', 'consejo', 'revisor', 'contador', 'propietario', 'arrendatario'),
+    ajustes: tiene('admin'),
   };
   const secciones = (Object.keys(ve) as Seccion[]).filter((s) => ve[s]);
   const actual = secciones.find((s) => s === seccion) ?? 'unidades';
-  const Pantalla = { unidades: Unidades, comunicados: Comunicados, asambleas: Asambleas, permisos: Permisos, certificados: Certificados, cartera: Cartera }[actual];
+  const Pantalla = { unidades: Unidades, comunicados: Comunicados, asambleas: Asambleas, permisos: Permisos, certificados: Certificados, cartera: Cartera, residentes: Residentes, reservas: Reservas, porteria: Porteria, ajustes: Ajustes }[actual];
   return (
     <Menu perfil={perfil} mias={mias} activa={activa} secciones={secciones} actual={actual} alSalir={alSalir}>
       <Barrera key={`${activa.id}/${actual}`}>

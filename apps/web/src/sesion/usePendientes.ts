@@ -1,4 +1,4 @@
-import type { Asamblea, Certificado, Comunicado, CuentaUnidad, MiCopropiedad, Solicitud } from '@betty/contracts';
+import type { Asamblea, Certificado, Comunicado, CuentaUnidad, MiCopropiedad, Porteria, Reserva, Solicitud } from '@betty/contracts';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
 import { api } from '../api/cliente';
@@ -20,6 +20,8 @@ export function usePendientes(usuarioId: string, copropiedad: MiCopropiedad, sec
   const comunicados = useQuery(consulta<Comunicado[]>('comunicados', '/comunicados', secciones.includes('comunicados') && !esAdmin));
   const asambleas = useQuery(consulta<Asamblea[]>('asambleas', '/asambleas', secciones.includes('asambleas')));
   const cuentas = useQuery(consulta<CuentaUnidad[]>('cartera', '/cartera', reside));
+  const reservas = useQuery(consulta<Reserva[]>('reservas', '/reservas', secciones.includes('reservas')));
+  const porteria = useQuery(consulta<Porteria>('porteria', '/porteria', secciones.includes('porteria')));
   const vistos = useQuery({ queryKey: ['leidos', usuarioId, id], queryFn: () => leidos.de(usuarioId, id) });
 
   // Al entrar a Comunicados, todo lo que se ve queda leído.
@@ -31,6 +33,8 @@ export function usePendientes(usuarioId: string, copropiedad: MiCopropiedad, sec
   }, [actual, comunicados.data, usuarioId, id, cache]);
 
   return {
+    reservas: reservas.data?.filter((r) => r.puedeDecidir).length,
+    porteria: porteria.data?.paquetes.filter((p) => !p.entregado).length,
     permisos: solicitudes.data?.filter((s) => s.puedeDecidir).length,
     certificados: certificados.data?.filter((s) => s.puedeDecidir).length,
     comunicados: comunicados.data?.filter((c) => !vistos.data?.includes(c.id)).length,
