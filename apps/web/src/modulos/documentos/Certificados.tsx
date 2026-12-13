@@ -2,6 +2,8 @@ import { TIPOS_CERTIFICADO, type Certificado, type MiCopropiedad, type UnidadPro
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router';
 import { api, pesos } from '../../api/cliente';
+import { Boton } from '../../ui/Boton';
+import { Esqueleto } from '../../ui/Esqueleto';
 import { Tarjeta, TIPOS } from '../solicitudes/Tarjeta';
 
 export function Certificados({ copropiedad }: { copropiedad: MiCopropiedad }) {
@@ -11,6 +13,7 @@ export function Certificados({ copropiedad }: { copropiedad: MiCopropiedad }) {
   const lista = useQuery({ queryKey: ['certificados', id], queryFn: () => api<Certificado[]>('/certificados', { copropiedad: id }) });
   const unidades = useQuery({ queryKey: ['mis-unidades', id], queryFn: () => api<UnidadPropia[]>('/solicitudes/unidades', { copropiedad: id }), enabled: pide });
   const pedir = useMutation({
+    meta: { ok: 'Certificado solicitado' },
     mutationFn: (d: FormData) => api('/certificados', { copropiedad: id, cuerpo: Object.fromEntries(d) }),
     onSuccess: () => cache.invalidateQueries({ queryKey: ['certificados', id] }),
   });
@@ -40,17 +43,12 @@ export function Certificados({ copropiedad }: { copropiedad: MiCopropiedad }) {
               ))}
             </select>
           </label>
-          <button className="boton self-end" disabled={pedir.isPending}>
+          <Boton className="self-end" cargando={pedir.isPending}>
             Solicitar
-          </button>
-          {pedir.error && (
-            <p role="alert" className="text-sm text-red-700 sm:col-span-3">
-              {pedir.error.message}
-            </p>
-          )}
+          </Boton>
         </form>
       )}
-      {lista.isLoading && <p>Cargando…</p>}
+      {lista.isLoading && <Esqueleto />}
       {lista.error && <p role="alert">{lista.error.message}</p>}
       {lista.data?.length === 0 && <p>No hay certificados.</p>}
       <ul className="space-y-3">

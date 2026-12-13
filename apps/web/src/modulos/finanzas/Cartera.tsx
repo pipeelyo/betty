@@ -2,6 +2,8 @@ import type { CuentaUnidad, MiCopropiedad, Movimiento, PagoRegistrado } from '@b
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { api, pesos } from '../../api/cliente';
+import { Boton } from '../../ui/Boton';
+import { Esqueleto } from '../../ui/Esqueleto';
 
 export function Cartera({ copropiedad }: { copropiedad: MiCopropiedad }) {
   const id = copropiedad.id;
@@ -9,6 +11,7 @@ export function Cartera({ copropiedad }: { copropiedad: MiCopropiedad }) {
   const cache = useQueryClient();
   const cuentas = useQuery({ queryKey: ['cartera', id], queryFn: () => api<CuentaUnidad[]>('/cartera', { copropiedad: id }) });
   const cargar = useMutation({
+    meta: { ok: 'Cargo registrado' },
     mutationFn: (d: FormData) =>
       api('/cartera/cargos', {
         copropiedad: id,
@@ -45,17 +48,12 @@ export function Cartera({ copropiedad }: { copropiedad: MiCopropiedad }) {
             Vence
             <input className="campo" name="vence" type="date" required />
           </label>
-          <button className="boton sm:col-start-4" disabled={cargar.isPending}>
+          <Boton className="sm:col-start-4" cargando={cargar.isPending}>
             Registrar cargo
-          </button>
-          {cargar.error && (
-            <p role="alert" className="text-sm text-red-700 sm:col-span-4">
-              {cargar.error.message}
-            </p>
-          )}
+          </Boton>
         </form>
       )}
-      {cuentas.isLoading && <p>Cargando…</p>}
+      {cuentas.isLoading && <Esqueleto />}
       {cuentas.error && <p role="alert">{cuentas.error.message}</p>}
       {cuentas.data?.length === 0 && <p>No tienes cuentas visibles. Si arriendas, pide a tu propietario que habilite el pago.</p>}
       <ul className="space-y-3">
@@ -77,11 +75,13 @@ function Cuenta({ cuenta: c, copropiedadId, admin }: { cuenta: CuentaUnidad; cop
     enabled: abierta,
   });
   const pagar = useMutation({
+    meta: { ok: (d) => `Recibo ${(d as PagoRegistrado).recibo} por ${pesos((d as PagoRegistrado).valor)}` },
     mutationFn: (d: FormData) =>
       api<PagoRegistrado>(`/cartera/${c.unidadId}/pagos`, { copropiedad: copropiedadId, cuerpo: { valor: Number(d.get('valor')), referencia: d.get('referencia') || undefined } }),
     onSuccess: refrescar,
   });
   const permitir = useMutation({
+    meta: { ok: (_, permite) => (permite ? 'Tu arrendatario ya puede pagar' : 'Pago del arrendatario desactivado') },
     mutationFn: (permite: boolean) => api(`/unidades/${c.unidadId}/pago-arrendatario`, { copropiedad: copropiedadId, metodo: 'PUT', cuerpo: { permite } }),
     onSettled: refrescar,
   });
@@ -105,16 +105,10 @@ function Cuenta({ cuenta: c, copropiedadId, admin }: { cuenta: CuentaUnidad; cop
               <input className="campo" name="referencia" maxLength={60} />
             </label>
           )}
-          <button className="boton" disabled={pagar.isPending}>
+          <Boton cargando={pagar.isPending}>
             {admin ? 'Registrar pago' : 'Pagar (simulado)'}
-          </button>
+          </Boton>
         </form>
-      )}
-      {pagar.data && <p className="text-sm text-green-800">Recibo {pagar.data.recibo} por {pesos(pagar.data.valor)}.</p>}
-      {pagar.error && (
-        <p role="alert" className="text-sm text-red-700">
-          {pagar.error.message}
-        </p>
       )}
       {c.esPropietario && (
         <label className="flex items-center gap-2 text-sm">
@@ -126,6 +120,7 @@ function Cuenta({ cuenta: c, copropiedadId, admin }: { cuenta: CuentaUnidad; cop
       </button>
       {abierta && (
         <ul className="divide-y divide-slate-100 text-sm">
+          {movimientos.isLoading && <li className="py-2"><Esqueleto filas={1} /></li>}
           {movimientos.data?.length === 0 && <li>Sin movimientos.</li>}
           {movimientos.data?.map((m) => (
             <li key={m.id} className="flex gap-2 py-1">

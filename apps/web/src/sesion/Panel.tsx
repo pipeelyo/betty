@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useEffect } from 'react';
 import { Navigate, Route, Routes, useParams } from 'react-router';
 import { api, ErrorApi } from '../api/cliente';
+import { EsqueletoPagina } from '../ui/Esqueleto';
 import { Certificados } from '../modulos/documentos/Certificados';
 import { Cartera } from '../modulos/finanzas/Cartera';
 import { Permisos } from '../modulos/solicitudes/Permisos';
@@ -19,7 +20,7 @@ export function Panel({ alSalir }: { alSalir: () => void }) {
   }, [vencida, alSalir]);
 
   if (error) return <p role="alert" className="p-4">{error.message}</p>;
-  if (!perfil.data || !mias.data) return <p className="p-4">Cargando…</p>;
+  if (!perfil.data || !mias.data) return <EsqueletoPagina />;
   if (!mias.data.length) return <p className="p-4">Tu usuario no tiene copropiedades asignadas.</p>;
 
   return (

@@ -1,6 +1,8 @@
 import { TIPOS_PERMISO, type MiCopropiedad, type Solicitud, type UnidadPropia } from '@betty/contracts';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../../api/cliente';
+import { Boton } from '../../ui/Boton';
+import { Esqueleto } from '../../ui/Esqueleto';
 import { Tarjeta, TIPOS } from './Tarjeta';
 
 export function Permisos({ copropiedad }: { copropiedad: MiCopropiedad }) {
@@ -10,6 +12,7 @@ export function Permisos({ copropiedad }: { copropiedad: MiCopropiedad }) {
   const lista = useQuery({ queryKey: ['solicitudes', id], queryFn: () => api<Solicitud[]>('/solicitudes', { copropiedad: id }) });
   const unidades = useQuery({ queryKey: ['mis-unidades', id], queryFn: () => api<UnidadPropia[]>('/solicitudes/unidades', { copropiedad: id }), enabled: pide });
   const crear = useMutation({
+    meta: { ok: 'Solicitud enviada' },
     mutationFn: (d: FormData) => api('/solicitudes', { copropiedad: id, cuerpo: Object.fromEntries(d) }),
     onSuccess: () => cache.invalidateQueries({ queryKey: ['solicitudes', id] }),
   });
@@ -47,17 +50,12 @@ export function Permisos({ copropiedad }: { copropiedad: MiCopropiedad }) {
             Descripción
             <textarea className="campo" name="descripcion" required maxLength={500} />
           </label>
-          <button className="boton sm:col-start-3" disabled={crear.isPending}>
+          <Boton className="sm:col-start-3" cargando={crear.isPending}>
             Enviar solicitud
-          </button>
-          {crear.error && (
-            <p role="alert" className="text-sm text-red-700 sm:col-span-3">
-              {crear.error.message}
-            </p>
-          )}
+          </Boton>
         </form>
       )}
-      {lista.isLoading && <p>Cargando…</p>}
+      {lista.isLoading && <Esqueleto />}
       {lista.error && <p role="alert">{lista.error.message}</p>}
       {lista.data?.length === 0 && <p>No hay solicitudes.</p>}
       <ul className="space-y-3">

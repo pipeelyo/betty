@@ -1,17 +1,15 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import '@fontsource-variable/inter';
+import { QueryClientProvider } from '@tanstack/react-query';
 import { useCallback, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter, Route, Routes } from 'react-router';
-import { ErrorApi, sesion } from './api/cliente';
+import { Toaster } from 'react-hot-toast';
+import { sesion } from './api/cliente';
+import { cache } from './ui/avisos';
 import './estilos.css';
 import { Verificar } from './modulos/documentos/Verificar';
 import { Ingreso } from './sesion/Ingreso';
 import { Panel } from './sesion/Panel';
-
-// Reintenta solo fallos del servidor o de red; un 4xx no cambia por insistir.
-const cache = new QueryClient({
-  defaultOptions: { queries: { retry: (n, e) => n < 3 && !(e instanceof ErrorApi && e.estado < 500) } },
-});
 
 function App() {
   const [token, setToken] = useState(sesion.token());
@@ -29,6 +27,7 @@ function App() {
 
 createRoot(document.getElementById('root')!).render(
   <QueryClientProvider client={cache}>
+    <Toaster position="top-center" toastOptions={{ duration: 4000, error: { duration: 6000 } }} />
     <BrowserRouter>
       <Routes>
         <Route path="/verificar/:codigo" element={<Verificar />} />

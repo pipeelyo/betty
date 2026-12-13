@@ -1,5 +1,5 @@
 import type { MiCopropiedad, Perfil } from '@betty/contracts';
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import { NavLink, useNavigate } from 'react-router';
 
 // Trazos de 24×24; evita una librería de iconos para cuatro dibujos.
@@ -64,7 +64,7 @@ export function Menu({ perfil, mias, activa, secciones, actual, alSalir, childre
   );
 
   return (
-    <div className="min-h-screen md:flex">
+    <div className="min-h-screen md:flex" style={{ '--marca': activa.color } as CSSProperties}>
       <aside className="hidden w-64 shrink-0 flex-col gap-6 p-4 text-white md:sticky md:top-0 md:flex md:h-screen print:hidden" style={{ background: activa.color }}>
         <div className="space-y-3">
           <p className="text-2xl font-bold tracking-tight">Betty</p>

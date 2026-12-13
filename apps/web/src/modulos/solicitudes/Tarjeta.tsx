@@ -2,6 +2,7 @@ import type { Solicitud } from '@betty/contracts';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState, type ReactNode } from 'react';
 import { api } from '../../api/cliente';
+import { Boton } from '../../ui/Boton';
 
 export const TIPOS: Record<Solicitud['tipo'], string> = {
   mudanza: 'Mudanza',
@@ -25,6 +26,7 @@ export function Tarjeta({ solicitud: s, copropiedadId, titulo, detalle, children
   // La aprobación final de un certificado lo emite: va por documentos.
   const ruta = s.tipo.startsWith('certificado_') && s.estado === 'espera_admin' ? 'certificados' : 'solicitudes';
   const decidir = useMutation({
+    meta: { ok: (_, aprueba) => (aprueba ? 'Solicitud aprobada' : 'Solicitud rechazada') },
     mutationFn: (aprueba: boolean) => api(`/${ruta}/${s.id}/decision`, { copropiedad: copropiedadId, cuerpo: { aprueba, ...(aprueba ? {} : { motivo }) } }),
     onSettled: () => cache.invalidateQueries(),
   });
@@ -47,19 +49,14 @@ export function Tarjeta({ solicitud: s, copropiedadId, titulo, detalle, children
       {children}
       {s.puedeDecidir && (
         <div className="flex flex-wrap gap-2">
-          <button className="boton" disabled={decidir.isPending} onClick={() => decidir.mutate(true)}>
+          <Boton cargando={decidir.isPending && decidir.variables === true} disabled={decidir.isPending} onClick={() => decidir.mutate(true)}>
             Aprobar
-          </button>
+          </Boton>
           <input className="campo min-w-0 sm:flex-1" aria-label="Motivo del rechazo" placeholder="Motivo del rechazo" maxLength={500} value={motivo} onChange={(e) => setMotivo(e.target.value)} />
           <button className="rounded-lg border border-red-700 px-4 py-2 text-red-700 disabled:opacity-50" disabled={decidir.isPending || !motivo.trim()} onClick={() => decidir.mutate(false)}>
             Rechazar
           </button>
         </div>
-      )}
-      {decidir.error && (
-        <p role="alert" className="text-sm text-red-700">
-          {decidir.error.message}
-        </p>
       )}
     </li>
   );

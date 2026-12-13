@@ -2,6 +2,7 @@ import type { Sesion } from '@betty/contracts';
 import { useMutation } from '@tanstack/react-query';
 import { useState } from 'react';
 import { api } from '../api/cliente';
+import { Boton } from '../ui/Boton';
 
 export function Ingreso({ alEntrar }: { alEntrar: (token: string) => void }) {
   const [ver, setVer] = useState(false);
@@ -25,14 +26,9 @@ export function Ingreso({ alEntrar }: { alEntrar: (token: string) => void }) {
         <label className="flex items-center gap-2 text-sm">
           <input type="checkbox" checked={ver} onChange={(e) => setVer(e.target.checked)} /> Mostrar contraseña
         </label>
-        {entrar.error && (
-          <p role="alert" className="text-sm text-red-700">
-            {entrar.error.message}
-          </p>
-        )}
-        <button className="boton w-full" disabled={entrar.isPending}>
+        <Boton className="w-full" cargando={entrar.isPending}>
           Ingresar
-        </button>
+        </Boton>
       </form>
     </main>
   );

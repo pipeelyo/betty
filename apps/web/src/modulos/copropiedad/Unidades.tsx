@@ -1,6 +1,8 @@
 import type { MiCopropiedad, Unidad } from '@betty/contracts';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../../api/cliente';
+import { Boton } from '../../ui/Boton';
+import { Esqueleto } from '../../ui/Esqueleto';
 
 export function Unidades({ copropiedad }: { copropiedad: MiCopropiedad }) {
   const cache = useQueryClient();
@@ -10,6 +12,7 @@ export function Unidades({ copropiedad }: { copropiedad: MiCopropiedad }) {
     enabled: copropiedad.roles.some((r) => r !== 'comite'),
   });
   const crear = useMutation({
+    meta: { ok: 'Unidad agregada' },
     mutationFn: (d: FormData) =>
       api('/unidades', { copropiedad: copropiedad.id, cuerpo: { torre: d.get('torre'), apto: d.get('apto'), coeficiente: Number(d.get('coeficiente')) } }),
     onSuccess: () => cache.invalidateQueries({ queryKey: ['unidades', copropiedad.id] }),
@@ -18,7 +21,7 @@ export function Unidades({ copropiedad }: { copropiedad: MiCopropiedad }) {
   return (
     <section className="space-y-4">
       <h2 className="text-xl font-semibold">Unidades</h2>
-      {unidades.isLoading && <p>Cargando…</p>}
+      {unidades.isLoading && <Esqueleto rejilla />}
       {unidades.error && <p role="alert">{unidades.error.message}</p>}
       {unidades.data?.length === 0 && <p>No hay unidades.</p>}
       <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -45,14 +48,9 @@ export function Unidades({ copropiedad }: { copropiedad: MiCopropiedad }) {
             Coeficiente
             <input className="campo" name="coeficiente" type="number" step="0.0001" min="0.0001" max="100" required />
           </label>
-          <button className="boton self-end" disabled={crear.isPending}>
+          <Boton className="self-end" cargando={crear.isPending}>
             Agregar unidad
-          </button>
-          {crear.error && (
-            <p role="alert" className="text-sm text-red-700 sm:col-span-4">
-              {crear.error.message}
-            </p>
-          )}
+          </Boton>
         </form>
       )}
     </section>

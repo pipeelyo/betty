@@ -2,6 +2,7 @@ import type { Verificacion } from '@betty/contracts';
 import { useQuery } from '@tanstack/react-query';
 import { useParams } from 'react-router';
 import { api } from '../../api/cliente';
+import { Esqueleto } from '../../ui/Esqueleto';
 import { TIPOS } from '../solicitudes/Tarjeta';
 
 /** Pública: la abre cualquier tercero con el código. */
@@ -10,7 +11,7 @@ export function Verificar() {
   const v = useQuery({ queryKey: ['verificar', codigo], queryFn: () => api<Verificacion>(`/verificar/${encodeURIComponent(codigo)}`) });
   return (
     <main className="mx-auto mt-10 max-w-md space-y-4 px-4">
-      {v.isLoading && <p>Verificando…</p>}
+      {v.isLoading && <Esqueleto filas={1} />}
       {v.error && <p role="alert" className="tarjeta text-red-700">{v.error.message}</p>}
       {v.data && (
         <article className="tarjeta space-y-2">
