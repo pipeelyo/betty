@@ -1,6 +1,6 @@
-import { Body, Controller, Get, HttpCode, Inject, Param, ParseUUIDPipe, Post } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, Inject, Param, ParseUUIDPipe, Post, Put } from '@nestjs/common';
 import { ApiBearerAuth, ApiBody, ApiConflictResponse, ApiCreatedResponse, ApiHeader, ApiNotFoundResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
-import { Certificado, Decidir, PedirCertificado, Verificacion } from '@betty/contracts';
+import { Certificado, CrearPlantilla, Decidir, PedirCertificado, Plantilla, Verificacion } from '@betty/contracts';
 import { z } from 'zod';
 import { Actual, Peticion, Publico, Roles } from '../../plataforma/acceso';
 import { openapi, Valida } from '../../plataforma/zod';
@@ -43,6 +43,46 @@ export class DocumentosController {
   @ApiConflictResponse()
   decidir(@Actual() a: Peticion, @Param('id', ParseUUIDPipe) id: string, @Body(new Valida(Decidir)) body: Decidir) {
     return this.servicio.decidir(a, id, body);
+  }
+
+  @Roles('admin', 'revisor', 'propietario', 'arrendatario')
+  @Get('plantillas')
+  @ApiBearerAuth()
+  @Activa()
+  @ApiOkResponse({ schema: openapi(z.array(Plantilla)) })
+  plantillas(@Actual() a: Peticion) {
+    return this.servicio.plantillas(a);
+  }
+
+  @Roles('admin')
+  @Post('plantillas')
+  @ApiBearerAuth()
+  @Activa()
+  @ApiBody({ schema: openapi(CrearPlantilla) })
+  @ApiCreatedResponse({ schema: openapi(Plantilla) })
+  crearPlantilla(@Actual() a: Peticion, @Body(new Valida(CrearPlantilla)) body: CrearPlantilla) {
+    return this.servicio.crearPlantilla(a, body);
+  }
+
+  @Roles('admin')
+  @Put('plantillas/:id')
+  @HttpCode(204)
+  @ApiBearerAuth()
+  @Activa()
+  @ApiBody({ schema: openapi(CrearPlantilla) })
+  @ApiNotFoundResponse()
+  editarPlantilla(@Actual() a: Peticion, @Param('id', ParseUUIDPipe) id: string, @Body(new Valida(CrearPlantilla)) body: CrearPlantilla) {
+    return this.servicio.cambiarPlantilla(a, id, body);
+  }
+
+  @Roles('admin')
+  @Delete('plantillas/:id')
+  @HttpCode(204)
+  @ApiBearerAuth()
+  @Activa()
+  @ApiNotFoundResponse()
+  retirarPlantilla(@Actual() a: Peticion, @Param('id', ParseUUIDPipe) id: string) {
+    return this.servicio.cambiarPlantilla(a, id, { activa: false });
   }
 
   // Pública: sin nombre ni saldo (INT-3). shortcut: el límite de consultas va en el borde al desplegar.

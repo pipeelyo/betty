@@ -182,6 +182,9 @@ model Documento {
   saldo         BigInt?
   emitido       DateTime @default(now()) @db.Timestamptz
 
+  titulo String?
+  cuerpo String?
+
   @@map("documento")
   @@schema("documentos")
 }
@@ -347,4 +350,24 @@ model Paquete {
 
   @@map("paquete")
   @@schema("porteria")
+}
+
+model Plantilla {
+  id            String  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  copropiedadId String  @map("copropiedad_id") @db.Uuid
+  nombre        String
+  cuerpo        String
+  activa        Boolean @default(true)
+
+  @@map("plantilla")
+  @@schema("documentos")
+}
+
+model Pedido {
+  solicitudId   String @id @map("solicitud_id") @db.Uuid
+  copropiedadId String @map("copropiedad_id") @db.Uuid
+  plantillaId   String @map("plantilla_id") @db.Uuid
+
+  @@map("pedido")
+  @@schema("documentos")
 }

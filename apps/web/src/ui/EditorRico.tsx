@@ -11,10 +11,11 @@ import 'tinymce/skins/content/default/content.js';
 import 'tinymce-i18n/langs8/es.js';
 import { Editor } from '@tinymce/tinymce-react';
 
-export default function EditorRico({ alCambiar }: { alCambiar: (html: string) => void }) {
+export default function EditorRico({ inicial, alCambiar }: { inicial?: string; alCambiar: (html: string) => void }) {
   return (
     <Editor
       licenseKey="gpl"
+      initialValue={inicial}
       onEditorChange={alCambiar}
       init={{
         language: 'es',

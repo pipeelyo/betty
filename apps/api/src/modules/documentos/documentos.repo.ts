@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import type { TipoCertificado } from '@betty/contracts';
+import type { CrearPlantilla, TipoCertificado } from '@betty/contracts';
 import { randomBytes } from 'node:crypto';
 import type { Peticion } from '../../plataforma/acceso';
 import { Datos } from '../../plataforma/datos';
@@ -12,8 +12,38 @@ export class DocumentosRepo {
     return this.datos.en(a, (tx) => tx.documento.findMany({ where: { solicitudId: { in: ids } } }));
   }
 
+  /** Incluye las retiradas: lo ya pedido sigue teniendo su plantilla. */
+  plantillas(a: Peticion) {
+    return this.datos.en(a, (tx) => tx.plantilla.findMany({ orderBy: { nombre: 'asc' } }));
+  }
+
+  crearPlantilla(a: Peticion, p: CrearPlantilla) {
+    return this.datos.en(a, async (tx) => {
+      const fila = await tx.plantilla.create({ data: { ...p, copropiedadId: a.copropiedadId } });
+      await this.datos.auditar(tx, a, 'plantilla_creada', fila.id);
+      return fila;
+    });
+  }
+
+  /** false si no existe o ya estaba retirada. */
+  cambiarPlantilla(a: Peticion, id: string, data: Partial<CrearPlantilla> & { activa?: boolean }) {
+    return this.datos.en(a, async (tx) => {
+      const { count } = await tx.plantilla.updateMany({ where: { id, activa: true }, data });
+      if (count) await this.datos.auditar(tx, a, data.activa === false ? 'plantilla_retirada' : 'plantilla_cambiada', id);
+      return count > 0;
+    });
+  }
+
+  async anotarPedido(a: Peticion, solicitudId: string, plantillaId: string) {
+    await this.datos.en(a, (tx) => tx.pedido.createMany({ data: { solicitudId, plantillaId, copropiedadId: a.copropiedadId } }));
+  }
+
+  pedidos(a: Peticion, ids: string[]) {
+    return this.datos.en(a, (tx) => tx.pedido.findMany({ where: { solicitudId: { in: ids } } }));
+  }
+
   /** Emitir dos veces la misma solicitud no crea otro documento. */
-  emitir(a: Peticion, d: { unidadId: string; solicitudId: string; tipo: TipoCertificado; nombre: string; saldo: number | null }) {
+  emitir(a: Peticion, d: { unidadId: string; solicitudId: string; tipo: TipoCertificado | 'plantilla'; nombre: string; saldo: number | null; titulo?: string; cuerpo?: string }) {
     return this.datos.en(a, async (tx) => {
       const { count } = await tx.documento.createMany({
         data: { ...d, copropiedadId: a.copropiedadId, codigo: randomBytes(5).toString('hex').toUpperCase() },
@@ -28,8 +58,8 @@ export class DocumentosRepo {
   async verificar(codigo: string) {
     const filas = await this.datos.en(
       {},
-      (tx) => tx.$queryRaw<{ copropiedad_id: string; unidad_id: string; tipo: TipoCertificado; emitido: Date }[]>`
-        SELECT copropiedad_id::text, unidad_id::text, tipo, emitido FROM documentos.verificar(${codigo})`,
+      (tx) => tx.$queryRaw<{ copropiedad_id: string; unidad_id: string; tipo: TipoCertificado | 'plantilla'; titulo: string | null; emitido: Date }[]>`
+        SELECT copropiedad_id::text, unidad_id::text, tipo, titulo, emitido FROM documentos.verificar(${codigo})`,
     );
     return filas[0];
   }

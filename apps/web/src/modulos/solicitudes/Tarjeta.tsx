@@ -12,6 +12,7 @@ export const TIPOS: Record<Solicitud['tipo'], string> = {
   certificado_paz_y_salvo: 'Paz y salvo',
   certificado_estado_cuenta: 'Estado de cuenta',
   certificado_residencia: 'Certificado de residencia',
+  certificado_plantilla: 'Certificado',
   reserva: 'Reserva',
 };
 const ESTADOS = {

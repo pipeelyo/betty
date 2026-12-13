@@ -38,7 +38,7 @@ export type Unidad = z.infer<typeof Unidad>;
 export const TIPOS_PERMISO = ['mudanza', 'obra', 'mascota', 'salon'] as const;
 export const TIPOS_CERTIFICADO = ['paz_y_salvo', 'estado_cuenta', 'residencia'] as const;
 export type TipoCertificado = (typeof TIPOS_CERTIFICADO)[number];
-export const TIPOS_SOLICITUD = [...TIPOS_PERMISO, 'certificado_paz_y_salvo', 'certificado_estado_cuenta', 'certificado_residencia', 'reserva'] as const;
+export const TIPOS_SOLICITUD = [...TIPOS_PERMISO, 'certificado_paz_y_salvo', 'certificado_estado_cuenta', 'certificado_residencia', 'certificado_plantilla', 'reserva'] as const;
 export const ESTADOS_SOLICITUD = ['espera_propietario', 'espera_admin', 'aprobado', 'rechazado'] as const;
 export const EstadoSolicitud = z.enum(ESTADOS_SOLICITUD);
 export type EstadoSolicitud = z.infer<typeof EstadoSolicitud>;
@@ -110,16 +110,27 @@ export const PermitirPago = z.object({ permite: z.boolean() });
 export type PermitirPago = z.infer<typeof PermitirPago>;
 
 // ---- certificados ----
-export const PedirCertificado = z.object({ unidadId: z.uuid(), tipo: z.enum(TIPOS_CERTIFICADO) });
+// Uno de los de siempre (`tipo`) o uno de las plantillas de la copropiedad.
+export const PedirCertificado = z
+  .object({ unidadId: z.uuid(), tipo: z.enum(TIPOS_CERTIFICADO).optional(), plantillaId: z.uuid().optional() })
+  .refine((p) => !!p.tipo !== !!p.plantillaId, { message: 'Elige un certificado', path: ['tipo'] });
 export type PedirCertificado = z.infer<typeof PedirCertificado>;
 export const Certificado = Solicitud.extend({
   codigo: z.string().optional(),
   emitido: z.iso.date().optional(),
   nombre: z.string().optional(),
   saldo: z.number().int().optional(),
+  titulo: z.string().optional(),
+  cuerpo: z.string().optional(),
 });
 export type Certificado = z.infer<typeof Certificado>;
-export const Verificacion = z.object({ tipo: z.enum(TIPOS_CERTIFICADO), copropiedad: z.string(), unidad: z.string(), emitido: z.iso.date() });
+export const CrearPlantilla = z.object({ nombre: z.string().trim().min(1).max(120), cuerpo: z.string().trim().min(1).max(20000) });
+export type CrearPlantilla = z.infer<typeof CrearPlantilla>;
+export const Plantilla = CrearPlantilla.extend({ id: z.uuid() });
+export type Plantilla = z.infer<typeof Plantilla>;
+/** Lo que se puede escribir como {{campo}} en una plantilla. */
+export const CAMPOS_PLANTILLA = ['nombre', 'unidad', 'copropiedad', 'fecha'] as const;
+export const Verificacion = z.object({ tipo: z.enum([...TIPOS_CERTIFICADO, 'plantilla']), titulo: z.string().optional(), copropiedad: z.string(), unidad: z.string(), emitido: z.iso.date() });
 export type Verificacion = z.infer<typeof Verificacion>;
 
 /** El día (AAAA-MM-DD) de un instante en Colombia: a las 7 p. m. en Bogotá ya es mañana en UTC. */

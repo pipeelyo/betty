@@ -47,7 +47,7 @@ export class SolicitudesService {
   }
 
   /** Contrato para documentos. */
-  crearCertificado(a: Peticion, unidadId: string, tipo: TipoCertificado): Promise<Solicitud> {
+  crearCertificado(a: Peticion, unidadId: string, tipo: TipoCertificado | 'plantilla'): Promise<Solicitud> {
     return this.registrar(a, { unidadId, tipo: `certificado_${tipo}`, fecha: diaColombia(), descripcion: '' });
   }
 

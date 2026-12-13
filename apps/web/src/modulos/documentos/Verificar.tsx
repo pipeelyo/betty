@@ -17,7 +17,7 @@ export function Verificar() {
       {v.data && (
         <article className="tarjeta space-y-2">
           <p className="font-semibold text-green-800">Certificado válido</p>
-          <h1 className="text-2xl font-bold">{TIPOS[`certificado_${v.data.tipo}`]}</h1>
+          <h1 className="text-2xl font-bold">{v.data.titulo ?? TIPOS[`certificado_${v.data.tipo}`]}</h1>
           <p>
             {v.data.copropiedad} · {v.data.unidad}
           </p>
