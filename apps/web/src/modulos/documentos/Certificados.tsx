@@ -2,6 +2,7 @@ import { Titulo } from '../../ui/Icono';
 import { Vacio } from '../../ui/Vacio';
 import { TIPOS_CERTIFICADO, type Certificado, type MiCopropiedad, type Plantilla, type UnidadPropia } from '@betty/contracts';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { api, pesos } from '../../api/cliente';
 import { ErrorAmistoso } from '../../ui/ErrorAmistoso';
@@ -20,12 +21,15 @@ export function Certificados({ copropiedad }: { copropiedad: MiCopropiedad }) {
   const admin = copropiedad.roles.includes('admin');
   const [params, setParams] = useSearchParams();
   const plantillas = useQuery({ queryKey: ['plantillas', id], queryFn: () => api<Plantilla[]>('/plantillas', { copropiedad: id }), enabled: pide || admin });
+  const [que, setQue] = useState(`tipo:${TIPOS_CERTIFICADO[0]}`);
+  const pideCampos = plantillas.data?.find((p) => `plantillaId:${p.id}` === que)?.pide ?? [];
   const pedir = useMutation({
     meta: { ok: 'Certificado solicitado' },
     mutationFn: (d: FormData) => {
       // El valor es «tipo:paz_y_salvo» o «plantillaId:<id>».
       const [campo, valor] = String(d.get('que')).split(':');
-      return api('/certificados', { copropiedad: id, cuerpo: { unidadId: d.get('unidadId'), [campo]: valor } });
+      const datos = Object.fromEntries(pideCampos.map((c) => [c.clave, d.get(`dato:${c.clave}`)]));
+      return api('/certificados', { copropiedad: id, cuerpo: { unidadId: d.get('unidadId'), [campo]: valor, datos } });
     },
     onSuccess: () => cache.invalidateQueries({ queryKey: ['certificados', id] }),
   });
@@ -67,7 +71,7 @@ export function Certificados({ copropiedad }: { copropiedad: MiCopropiedad }) {
           </label>
           <label>
             Certificado
-            <select className="campo" name="que">
+            <select className="campo" name="que" value={que} onChange={(e) => setQue(e.target.value)}>
               {TIPOS_CERTIFICADO.map((t) => (
                 <option key={t} value={`tipo:${t}`}>
                   {TIPOS[`certificado_${t}`]}
@@ -80,7 +84,13 @@ export function Certificados({ copropiedad }: { copropiedad: MiCopropiedad }) {
               ))}
             </select>
           </label>
-          <Boton className="self-end" cargando={pedir.isPending}>
+          {pideCampos.map((c) => (
+            <label key={c.clave} className="sm:col-span-3">
+              {c.etiqueta}
+              <input className="campo" name={`dato:${c.clave}`} required maxLength={200} />
+            </label>
+          ))}
+          <Boton className="self-end sm:col-start-3" cargando={pedir.isPending}>
             Solicitar
           </Boton>
         </form>
@@ -103,6 +113,11 @@ export function Certificados({ copropiedad }: { copropiedad: MiCopropiedad }) {
                 </Link>
               </p>
             )}
+            {c.datos?.map((d) => (
+              <p key={d.etiqueta} className="text-sm">
+                <span className="text-slate-500">{d.etiqueta}:</span> {d.valor}
+              </p>
+            ))}
             {c.cuerpo && (
               <button type="button" className="boton" onClick={() => setParams({ c: c.id })}>
                 Ver e imprimir

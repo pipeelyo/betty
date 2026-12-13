@@ -11,12 +11,16 @@ import 'tinymce/skins/content/default/content.js';
 import 'tinymce-i18n/langs8/es.js';
 import { Editor } from '@tinymce/tinymce-react';
 
-export default function EditorRico({ inicial, alCambiar }: { inicial?: string; alCambiar: (html: string) => void }) {
+type Props = { inicial?: string; alCambiar: (html: string) => void; alListo?: (insertar: (texto: string) => void) => void };
+
+export default function EditorRico({ inicial, alCambiar, alListo }: Props) {
   return (
     <Editor
       licenseKey="gpl"
       initialValue={inicial}
       onEditorChange={alCambiar}
+      // Inserta donde quedó el cursor.
+      onInit={(_, editor) => alListo?.((texto) => editor.insertContent(editor.dom.encode(texto)))}
       init={{
         language: 'es',
         height: 260,

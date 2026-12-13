@@ -1,11 +1,12 @@
 import { CAMPOS_PLANTILLA, type Plantilla } from '@betty/contracts';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { lazy, Suspense, useState, type FormEvent } from 'react';
+import { lazy, Suspense, useRef, useState, type FormEvent } from 'react';
 import toast from 'react-hot-toast';
 import { api } from '../../api/cliente';
 import { Boton } from '../../ui/Boton';
 import { Confirmar } from '../../ui/Confirmar';
 import { Esqueleto } from '../../ui/Esqueleto';
+import { Campos } from './Campos';
 
 const EditorRico = lazy(() => import('../../ui/EditorRico'));
 const EJEMPLO = '<p>La administración de {{copropiedad}} certifica que {{nombre}} reside en la unidad {{unidad}}.</p><p>Se expide el {{fecha}}.</p>';
@@ -15,6 +16,7 @@ export function Plantillas({ copropiedadId, plantillas }: { copropiedadId: strin
   const cache = useQueryClient();
   const [editando, setEditando] = useState<Plantilla | 'nueva'>();
   const [cuerpo, setCuerpo] = useState('');
+  const insertar = useRef<(texto: string) => void>(undefined);
   const refrescar = () => cache.invalidateQueries({ queryKey: ['plantillas', copropiedadId] });
   const abrir = (p: Plantilla | 'nueva') => {
     setEditando(p);
@@ -74,14 +76,9 @@ export function Plantillas({ copropiedadId, plantillas }: { copropiedadId: strin
           </label>
           <div>
             <p>Texto</p>
-            <p className="mb-1 text-sm text-slate-600">
-              Estos campos se llenan solos al emitir:{' '}
-              {CAMPOS_PLANTILLA.map((c) => (
-                <code key={c} className="mr-2 rounded bg-slate-100 px-1.5 py-0.5">{`{{${c}}}`}</code>
-              ))}
-            </p>
+            <Campos copropiedadId={copropiedadId} fijos={CAMPOS_PLANTILLA} insertar={(clave) => insertar.current?.(`{{${clave}}}`)} />
             <Suspense fallback={<Esqueleto />}>
-              <EditorRico key={editando === 'nueva' ? 'nueva' : editando.id} inicial={editando === 'nueva' ? EJEMPLO : editando.cuerpo} alCambiar={setCuerpo} />
+              <EditorRico key={editando === 'nueva' ? 'nueva' : editando.id} inicial={editando === 'nueva' ? EJEMPLO : editando.cuerpo} alCambiar={setCuerpo} alListo={(f) => (insertar.current = f)} />
             </Suspense>
           </div>
           <div className="flex flex-wrap justify-end gap-2">

@@ -112,7 +112,7 @@ export type PermitirPago = z.infer<typeof PermitirPago>;
 // ---- certificados ----
 // Uno de los de siempre (`tipo`) o uno de las plantillas de la copropiedad.
 export const PedirCertificado = z
-  .object({ unidadId: z.uuid(), tipo: z.enum(TIPOS_CERTIFICADO).optional(), plantillaId: z.uuid().optional() })
+  .object({ unidadId: z.uuid(), tipo: z.enum(TIPOS_CERTIFICADO).optional(), plantillaId: z.uuid().optional(), datos: z.record(z.string(), z.string().trim().max(200)).optional() })
   .refine((p) => !!p.tipo !== !!p.plantillaId, { message: 'Elige un certificado', path: ['tipo'] });
 export type PedirCertificado = z.infer<typeof PedirCertificado>;
 export const Certificado = Solicitud.extend({
@@ -122,11 +122,18 @@ export const Certificado = Solicitud.extend({
   saldo: z.number().int().optional(),
   titulo: z.string().optional(),
   cuerpo: z.string().optional(),
+  datos: z.array(z.object({ etiqueta: z.string(), valor: z.string() })).optional(),
 });
 export type Certificado = z.infer<typeof Certificado>;
 export const CrearPlantilla = z.object({ nombre: z.string().trim().min(1).max(120), cuerpo: z.string().trim().min(1).max(20000) });
 export type CrearPlantilla = z.infer<typeof CrearPlantilla>;
-export const Plantilla = CrearPlantilla.extend({ id: z.uuid() });
+/** Campo propio. Sin `valor`, lo escribe quien pide el certificado. */
+export const CrearCampo = z.object({ etiqueta: z.string().trim().min(1).max(40), valor: z.string().trim().max(200).optional() });
+export type CrearCampo = z.infer<typeof CrearCampo>;
+export const Campo = CrearCampo.extend({ clave: z.string() });
+export type Campo = z.infer<typeof Campo>;
+/** `pide`: lo que hay que escribir al solicitarla. */
+export const Plantilla = CrearPlantilla.extend({ id: z.uuid(), pide: z.array(Campo) });
 export type Plantilla = z.infer<typeof Plantilla>;
 /** Lo que se puede escribir como {{campo}} en una plantilla. */
 export const CAMPOS_PLANTILLA = ['nombre', 'unidad', 'copropiedad', 'fecha'] as const;

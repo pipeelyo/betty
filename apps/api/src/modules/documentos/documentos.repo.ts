@@ -34,8 +34,28 @@ export class DocumentosRepo {
     });
   }
 
-  async anotarPedido(a: Peticion, solicitudId: string, plantillaId: string) {
-    await this.datos.en(a, (tx) => tx.pedido.createMany({ data: { solicitudId, plantillaId, copropiedadId: a.copropiedadId } }));
+  async anotarPedido(a: Peticion, solicitudId: string, plantillaId: string, datos: Record<string, string>) {
+    await this.datos.en(a, (tx) => tx.pedido.createMany({ data: { solicitudId, plantillaId, datos, copropiedadId: a.copropiedadId } }));
+  }
+
+  campos(a: Peticion) {
+    return this.datos.en(a, (tx) => tx.campo.findMany({ orderBy: { etiqueta: 'asc' } }));
+  }
+
+  /** Guardar otro con el mismo nombre lo reemplaza. */
+  guardarCampo(a: Peticion, c: { clave: string; etiqueta: string; valor: string | null }) {
+    return this.datos.en(a, async (tx) => {
+      const { id } = await tx.campo.upsert({
+        where: { copropiedadId_clave: { copropiedadId: a.copropiedadId, clave: c.clave } },
+        create: { ...c, copropiedadId: a.copropiedadId },
+        update: { etiqueta: c.etiqueta, valor: c.valor },
+      });
+      await this.datos.auditar(tx, a, 'campo_guardado', id);
+    });
+  }
+
+  quitarCampo(a: Peticion, clave: string) {
+    return this.datos.en(a, async (tx) => (await tx.campo.deleteMany({ where: { clave } })).count > 0);
   }
 
   pedidos(a: Peticion, ids: string[]) {

@@ -367,7 +367,20 @@ model Pedido {
   solicitudId   String @id @map("solicitud_id") @db.Uuid
   copropiedadId String @map("copropiedad_id") @db.Uuid
   plantillaId   String @map("plantilla_id") @db.Uuid
+  datos         Json   @default("{}")
 
   @@map("pedido")
+  @@schema("documentos")
+}
+
+model Campo {
+  id            String  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  copropiedadId String  @map("copropiedad_id") @db.Uuid
+  clave         String
+  etiqueta      String
+  valor         String?
+
+  @@unique([copropiedadId, clave])
+  @@map("campo")
   @@schema("documentos")
 }

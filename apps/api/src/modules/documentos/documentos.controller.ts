@@ -1,6 +1,6 @@
 import { Body, Controller, Delete, Get, HttpCode, Inject, Param, ParseUUIDPipe, Post, Put } from '@nestjs/common';
 import { ApiBearerAuth, ApiBody, ApiConflictResponse, ApiCreatedResponse, ApiHeader, ApiNotFoundResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
-import { Certificado, CrearPlantilla, Decidir, PedirCertificado, Plantilla, Verificacion } from '@betty/contracts';
+import { Campo, Certificado, CrearCampo, CrearPlantilla, Decidir, PedirCertificado, Plantilla, Verificacion } from '@betty/contracts';
 import { z } from 'zod';
 import { Actual, Peticion, Publico, Roles } from '../../plataforma/acceso';
 import { openapi, Valida } from '../../plataforma/zod';
@@ -83,6 +83,35 @@ export class DocumentosController {
   @ApiNotFoundResponse()
   retirarPlantilla(@Actual() a: Peticion, @Param('id', ParseUUIDPipe) id: string) {
     return this.servicio.cambiarPlantilla(a, id, { activa: false });
+  }
+
+  @Roles('admin')
+  @Get('campos')
+  @ApiBearerAuth()
+  @Activa()
+  @ApiOkResponse({ schema: openapi(z.array(Campo)) })
+  campos(@Actual() a: Peticion) {
+    return this.servicio.campos(a);
+  }
+
+  @Roles('admin')
+  @Post('campos')
+  @ApiBearerAuth()
+  @Activa()
+  @ApiBody({ schema: openapi(CrearCampo) })
+  @ApiCreatedResponse({ schema: openapi(Campo) })
+  guardarCampo(@Actual() a: Peticion, @Body(new Valida(CrearCampo)) body: CrearCampo) {
+    return this.servicio.guardarCampo(a, body);
+  }
+
+  @Roles('admin')
+  @Delete('campos/:clave')
+  @HttpCode(204)
+  @ApiBearerAuth()
+  @Activa()
+  @ApiNotFoundResponse()
+  quitarCampo(@Actual() a: Peticion, @Param('clave') clave: string) {
+    return this.servicio.quitarCampo(a, clave);
   }
 
   // Pública: sin nombre ni saldo (INT-3). shortcut: el límite de consultas va en el borde al desplegar.

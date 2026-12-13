@@ -58,4 +58,23 @@ describe('plantillas de certificado', () => {
     expect((await get('maria', '/plantillas')).body).toEqual([]);
     expect((await post('maria', '/certificados', { unidadId: U302, plantillaId: id })).status).toBe(404);
   });
+
+  it('campos propios: el fijo se llena solo y el otro lo escribe el residente', async () => {
+    expect((await post('maria', '/campos', { etiqueta: 'NIT' })).status).toBe(403);
+    expect((await post('admin', '/campos', { etiqueta: 'Nombre' })).status).toBe(409);
+    await post('admin', '/campos', { etiqueta: 'NIT', valor: '900.1' });
+    expect((await post('admin', '/campos', { etiqueta: 'Número de documento' })).body.clave).toBe('numero_de_documento');
+    const p = (await post('admin', '/plantillas', { nombre: 'Laboral', cuerpo: '<p>{{nit}} {{numero_de_documento}}</p>' })).body;
+    expect(p.pide.map((c: { clave: string }) => c.clave)).toEqual(['numero_de_documento']);
+
+    expect((await post('maria', '/certificados', { unidadId: U302, plantillaId: p.id })).status).toBe(400);
+    const pedido = (await post('maria', '/certificados', { unidadId: U302, plantillaId: p.id, datos: { numero_de_documento: '<b>52</b>', nit: 'falso' } })).body;
+    const visto = (await get('admin', '/certificados')).body.find((c: { id: string }) => c.id === pedido.id);
+    expect(visto.datos).toEqual([{ etiqueta: 'Número de documento', valor: '<b>52</b>' }]);
+    const emitido = (await post('admin', `/certificados/${pedido.id}/decision`, { aprueba: true })).body;
+    expect(emitido.cuerpo).toBe('<p>900.1 &#60;b&#62;52&#60;/b&#62;</p>');
+
+    await api().delete('/v1/campos/nit').set(await como('admin')).expect(204);
+    expect((await get('admin', '/campos')).body).toHaveLength(1);
+  });
 });
