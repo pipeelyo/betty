@@ -26,8 +26,9 @@ pnpm test
 | `apps/api/src/plataforma` | Acceso a datos con contexto, guardia de acceso, validación |
 | `apps/api/src/modules/identidad` | Hexagonal: usuarios, membresías, ingreso |
 | `apps/api/src/modules/copropiedad` | Simple: copropiedades y unidades |
+| `apps/api/src/modules/solicitudes` | Simple: permisos; los estados están en `domain/estados.ts` |
 | `apps/api/prisma` | Migraciones SQL (fuente de verdad), esquema de Prisma y datos de ejemplo |
-| `apps/web` | React: ingreso, copropiedad activa, unidades |
+| `apps/web` | React: ingreso, copropiedad activa, unidades, permisos |
 | `packages/contracts` | Esquemas Zod compartidos; de ellos sale el OpenAPI |
 
 **Agregar un módulo:** carpeta en `modules/` con `index.ts`, su esquema y políticas RLS en una migración nueva, e importarlo en `app.module.ts`. `test/fronteras.test.ts` impide saltarse las fronteras.
@@ -40,7 +41,19 @@ pnpm test
 El RLS aísla copropiedades, no propietarios: que cada uno vea solo sus unidades lo aplica la API.
 
 ## Estado
-Fase 1. Pendiente: ingreso de Supabase en la web, migraciones contra Supabase, PWA, shadcn/ui, Playwright y los demás módulos.
+Fases 1 y 2 (permisos con doble aprobación). Pendiente: ingreso de Supabase en la web, migraciones contra Supabase, PWA, shadcn/ui, Playwright y los demás módulos.
+
+## Integración continua
+`.github/workflows/ci.yml` corre en cada push a `main` y en cada pull request:
+
+| Qué | Cómo |
+|---|---|
+| Pruebas y compilación | `pnpm test:cov` y `pnpm build` |
+| Calidad | SonarQube Cloud, solo si existe el secreto `SONAR_TOKEN` |
+| Dependencias | `pnpm audit` (falla desde severidad alta), revisión en pull requests y Dependabot |
+| Código | CodeQL |
+
+**Activar Sonar:** en sonarcloud.io, importa el repositorio, desactiva «Automatic Analysis», genera un token y guárdalo en GitHub como secreto `SONAR_TOKEN`. Revisa que `sonar-project.properties` tenga la organización y la clave que te asigne.
 
 ## Arquitectura
 - Documento: `docs/arquitectura/index.html` (necesita internet para los diagramas).
