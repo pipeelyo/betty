@@ -1,6 +1,7 @@
 import { ROLES_CREABLES, type MiCopropiedad, type Rol, type Unidad, type Usuario, type UsuarioCreado } from '@betty/contracts';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
+import toast from 'react-hot-toast';
 import { api } from '../../api/cliente';
 import { NOMBRES_ROL } from '../../sesion/roles';
 import { Boton } from '../../ui/Boton';
@@ -98,7 +99,12 @@ export function Residentes({ copropiedad }: { copropiedad: MiCopropiedad }) {
               <p className="font-semibold">Contraseña temporal de {nueva.email}</p>
               <p className="flex flex-wrap items-center gap-3">
                 <code className="rounded-lg bg-white px-3 py-2 text-lg select-all">{nueva.claveTemporal}</code>
-                <button type="button" className="text-sm underline" onClick={() => navigator.clipboard.writeText(nueva.claveTemporal!)}>
+                <button type="button" className="text-sm underline" onClick={() =>
+                    navigator.clipboard.writeText(nueva.claveTemporal!).then(
+                      () => toast.success('Contraseña copiada'),
+                      () => toast.error('No se pudo copiar; selecciónala y cópiala a mano'),
+                    )
+                  }>
                   Copiar
                 </button>
               </p>
