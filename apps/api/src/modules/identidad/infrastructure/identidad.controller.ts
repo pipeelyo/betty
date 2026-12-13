@@ -1,4 +1,4 @@
-import { Body, Controller, Get, HttpCode, Inject, Post, UnauthorizedException } from '@nestjs/common';
+import { Body, Controller, ForbiddenException, Get, HttpCode, Inject, Post, UnauthorizedException } from '@nestjs/common';
 import { ApiBearerAuth, ApiBody, ApiOkResponse, ApiTags, ApiUnauthorizedResponse } from '@nestjs/swagger';
 import { Ingreso, Perfil, Sesion } from '@betty/contracts';
 import { Actual, Peticion, Publico, SinCopropiedad } from '../../../plataforma/acceso';
@@ -17,9 +17,10 @@ export class IdentidadController {
   @ApiOkResponse({ schema: openapi(Sesion) })
   @ApiUnauthorizedResponse({ description: 'Correo o contraseña incorrectos' })
   async ingresar(@Body(new Valida(Ingreso)) body: Ingreso): Promise<Sesion> {
-    const token = await this.identidad.ingresar(body.email, body.clave);
-    if (!token) throw new UnauthorizedException('Correo o contraseña incorrectos');
-    return { token };
+    const sesion = await this.identidad.ingresar(body.email, body.clave);
+    if (!sesion) throw new UnauthorizedException('Correo o contraseña incorrectos');
+    if (sesion === 'sin-acceso') throw new ForbiddenException('Tu cuenta no tiene acceso a Betty. Pide a la administración que te registre.');
+    return sesion;
   }
 
   @SinCopropiedad()

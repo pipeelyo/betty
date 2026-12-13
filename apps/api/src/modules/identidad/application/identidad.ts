@@ -8,8 +8,11 @@ export class Identidad {
     private readonly repo: RepositorioIdentidad,
   ) {}
 
-  ingresar(email: string, clave: string) {
-    return this.proveedor.ingresar(email, clave);
+  /** null: clave mala. 'sin-acceso': la cuenta existe en el proveedor pero nadie la registró en Betty. */
+  async ingresar(email: string, clave: string) {
+    const token = await this.proveedor.ingresar(email, clave);
+    if (!token) return null;
+    return (await this.usuarioDeToken(token)) ? { token } : ('sin-acceso' as const);
   }
 
   async usuarioDeToken(token: string): Promise<string | null> {

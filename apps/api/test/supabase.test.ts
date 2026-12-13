@@ -1,4 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { Identidad } from '../src/modules/identidad/application/identidad';
+import type { RepositorioIdentidad } from '../src/modules/identidad/application/puertos';
 import { ProveedorSupabase } from '../src/modules/identidad/infrastructure/proveedor-supabase.adapter';
 
 const proveedor = new ProveedorSupabase('https://x.supabase.co/', 'llave-publica');
@@ -19,5 +21,14 @@ describe('ingreso con Supabase', () => {
     await expect(proveedor.ingresar('a@b.co', 'x')).rejects.toMatchObject({ status: 429 });
     responde(500);
     await expect(proveedor.ingresar('a@b.co', 'x')).rejects.toMatchObject({ status: 503 });
+  });
+});
+
+describe('cuenta sin registrar en Betty', () => {
+  it('avisa al ingresar en vez de dar una sesión que se cae sola', async () => {
+    const proveedor = { ingresar: async () => 'token', verificar: async () => 'id', crearCuenta: async () => 'id' };
+    const con = (usuario: unknown) => new Identidad(proveedor, { usuario: async () => usuario } as unknown as RepositorioIdentidad);
+    expect(await con(null).ingresar('a@b.co', 'x')).toBe('sin-acceso');
+    expect(await con({ activo: true }).ingresar('a@b.co', 'x')).toEqual({ token: 'token' });
   });
 });
