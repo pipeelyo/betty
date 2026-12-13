@@ -30,6 +30,9 @@ export const Unidad = CrearUnidad.extend({ id: z.uuid() });
 export type Unidad = z.infer<typeof Unidad>;
 
 export const TIPOS_PERMISO = ['mudanza', 'obra', 'mascota', 'salon'] as const;
+export const TIPOS_CERTIFICADO = ['paz_y_salvo', 'estado_cuenta', 'residencia'] as const;
+export type TipoCertificado = (typeof TIPOS_CERTIFICADO)[number];
+export const TIPOS_SOLICITUD = [...TIPOS_PERMISO, 'certificado_paz_y_salvo', 'certificado_estado_cuenta', 'certificado_residencia'] as const;
 export const ESTADOS_SOLICITUD = ['espera_propietario', 'espera_admin', 'aprobado', 'rechazado'] as const;
 export const EstadoSolicitud = z.enum(ESTADOS_SOLICITUD);
 export type EstadoSolicitud = z.infer<typeof EstadoSolicitud>;
@@ -50,7 +53,7 @@ export type Decidir = z.infer<typeof Decidir>;
 export const Solicitud = z.object({
   id: z.uuid(),
   radicado: z.string(),
-  tipo: z.enum(TIPOS_PERMISO),
+  tipo: z.enum(TIPOS_SOLICITUD),
   estado: EstadoSolicitud,
   fecha: z.iso.date(),
   descripcion: z.string().optional(),
@@ -63,3 +66,55 @@ export type Solicitud = z.infer<typeof Solicitud>;
 
 export const UnidadPropia = z.object({ unidadId: z.uuid(), unidad: z.string(), tipo: z.enum(['propietario', 'arrendatario']) });
 export type UnidadPropia = z.infer<typeof UnidadPropia>;
+
+// ---- cartera (pesos enteros) ----
+const pesos = z.number().int().positive().max(1_000_000_000);
+export const CrearCargo = z.object({
+  unidadId: z.uuid().optional(), // sin unidad: a todas
+  tipo: z.enum(['cargo', 'interes']).default('cargo'),
+  concepto: z.string().trim().min(1).max(120),
+  valor: pesos,
+  vence: z.iso.date(),
+});
+export type CrearCargo = z.infer<typeof CrearCargo>;
+export const RegistrarPago = z.object({ valor: pesos, referencia: z.string().trim().min(1).max(60).optional() });
+export type RegistrarPago = z.infer<typeof RegistrarPago>;
+export const PagoRegistrado = z.object({ recibo: z.number().int(), valor: pesos });
+export type PagoRegistrado = z.infer<typeof PagoRegistrado>;
+
+export const CuentaUnidad = z.object({
+  unidadId: z.uuid(),
+  unidad: z.string(),
+  saldo: z.number().int(),
+  puedePagar: z.boolean(),
+  esPropietario: z.boolean(),
+  arrendatarioPaga: z.boolean(),
+});
+export type CuentaUnidad = z.infer<typeof CuentaUnidad>;
+export const Movimiento = z.object({
+  id: z.uuid(),
+  tipo: z.enum(['cargo', 'interes', 'abono']),
+  concepto: z.string(),
+  valor: z.number().int(),
+  fecha: z.iso.date(),
+  recibo: z.number().int().optional(),
+});
+export type Movimiento = z.infer<typeof Movimiento>;
+export const PermitirPago = z.object({ permite: z.boolean() });
+export type PermitirPago = z.infer<typeof PermitirPago>;
+
+// ---- certificados ----
+export const PedirCertificado = z.object({ unidadId: z.uuid(), tipo: z.enum(TIPOS_CERTIFICADO) });
+export type PedirCertificado = z.infer<typeof PedirCertificado>;
+export const Certificado = Solicitud.extend({
+  codigo: z.string().optional(),
+  emitido: z.iso.date().optional(),
+  nombre: z.string().optional(),
+  saldo: z.number().int().optional(),
+});
+export type Certificado = z.infer<typeof Certificado>;
+export const Verificacion = z.object({ tipo: z.enum(TIPOS_CERTIFICADO), copropiedad: z.string(), unidad: z.string(), emitido: z.iso.date() });
+export type Verificacion = z.infer<typeof Verificacion>;
+
+/** El día (AAAA-MM-DD) de un instante en Colombia: a las 7 p. m. en Bogotá ya es mañana en UTC. */
+export const diaColombia = (instante: Date = new Date()) => instante.toLocaleDateString('en-CA', { timeZone: 'America/Bogota' });

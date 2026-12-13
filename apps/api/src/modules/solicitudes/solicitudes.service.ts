@@ -1,13 +1,17 @@
 import { ConflictException, ForbiddenException, Inject, Injectable, NotFoundException } from '@nestjs/common';
-import type { CrearPermiso, Decidir, EstadoSolicitud, Solicitud, UnidadPropia } from '@betty/contracts';
+import { diaColombia, TIPOS_PERMISO, type CrearPermiso, type Decidir, type EstadoSolicitud, type Solicitud, type TipoCertificado, type UnidadPropia } from '@betty/contracts';
 import type { Peticion } from '../../plataforma/acceso';
 import { CopropiedadService, Residencia } from '../copropiedad';
 import { inicial, quienDecide, siguiente } from './domain/estados';
 import { SolicitudesRepo } from './solicitudes.repo';
 
+type Nueva = Omit<CrearPermiso, 'tipo'> & { tipo: Solicitud['tipo'] };
 type Fila = NonNullable<Awaited<ReturnType<SolicitudesRepo['una']>>>;
 
-const VEN_TODO = ['admin', 'consejo'];
+export type Clase = 'permiso' | 'certificado';
+// Matriz de permisos del documento: quién ve todo lo de cada clase.
+const VEN_TODO: Record<Clase, string[]> = { permiso: ['admin', 'consejo'], certificado: ['admin', 'revisor'] };
+const TIPOS: Record<Clase, object> = { permiso: { in: [...TIPOS_PERMISO] }, certificado: { startsWith: 'certificado_' } };
 
 @Injectable()
 export class SolicitudesService {
@@ -20,9 +24,9 @@ export class SolicitudesService {
     return (await this.copropiedad.residencias(a)).map(({ unidadId, unidad, tipo }) => ({ unidadId, unidad, tipo }));
   }
 
-  async listar(a: Peticion): Promise<Solicitud[]> {
+  async listar(a: Peticion, clase: Clase = 'permiso'): Promise<Solicitud[]> {
     const res = await this.copropiedad.residencias(a);
-    const todo = a.roles.some((r) => VEN_TODO.includes(r));
+    const todo = a.roles.some((r) => VEN_TODO[clase].includes(r));
     const porteria = a.roles.includes('porteria');
     const visibles = todo
       ? {}
@@ -31,13 +35,22 @@ export class SolicitudesService {
             { solicitanteId: a.usuarioId },
             // El propietario ve lo de su arrendatario, desde que es propietario.
             ...res.filter((r) => r.tipo === 'propietario').map((r) => ({ unidadId: r.unidadId, requierePropietario: true, creado: { gte: r.desde } })),
-            ...(porteria ? [{ tipo: 'mudanza', estado: 'aprobado' }] : []),
+            ...(porteria && clase === 'permiso' ? [{ tipo: 'mudanza', estado: 'aprobado' }] : []),
           ],
         };
-    return this.presentar(a, await this.repo.listar(a, visibles), res);
+    return this.presentar(a, await this.repo.listar(a, { AND: [{ tipo: TIPOS[clase] }, visibles] }), res);
   }
 
-  async crear(a: Peticion, p: CrearPermiso): Promise<Solicitud> {
+  crear(a: Peticion, p: CrearPermiso): Promise<Solicitud> {
+    return this.registrar(a, p);
+  }
+
+  /** Contrato para documentos. */
+  crearCertificado(a: Peticion, unidadId: string, tipo: TipoCertificado): Promise<Solicitud> {
+    return this.registrar(a, { unidadId, tipo: `certificado_${tipo}`, fecha: diaColombia(), descripcion: '' });
+  }
+
+  private async registrar(a: Peticion, p: Nueva): Promise<Solicitud> {
     const res = await this.copropiedad.residencias(a);
     const suyas = res.filter((r) => r.unidadId === p.unidadId);
     if (!suyas.length) throw new NotFoundException('Esa unidad no es tuya');
@@ -46,7 +59,13 @@ export class SolicitudesService {
     return (await this.presentar(a, [fila], res))[0];
   }
 
-  async decidir(a: Peticion, id: string, d: Decidir): Promise<Solicitud> {
+  /** La solicitud con su unidad, para documentos. */
+  async ficha(a: Peticion, id: string) {
+    const s = await this.repo.una(a, id);
+    return s && { id: s.id, unidadId: s.unidadId, solicitanteId: s.solicitanteId, tipo: s.tipo, estado: s.estado as EstadoSolicitud };
+  }
+
+  async decidir(a: Peticion, id: string, d: Decidir, emite = false): Promise<Solicitud> {
     const res = await this.copropiedad.residencias(a);
     const s = await this.repo.una(a, id);
     // Lo ajeno se responde igual que lo inexistente.
@@ -54,6 +73,8 @@ export class SolicitudesService {
     const estado = s.estado as EstadoSolicitud;
     const paso = quienDecide(estado);
     if (!paso) throw new ConflictException('La solicitud ya fue decidida');
+    // Aprobar un certificado lo emite: ese paso entra por documentos.
+    if (paso === 'admin' && s.tipo.startsWith('certificado_') && !emite) throw new ConflictException('Se decide en Certificados');
     if (!puede(a, s, res)) throw new ForbiddenException(paso === 'admin' ? 'Decide la administración' : 'Decide el propietario de la unidad');
     if (!(await this.repo.decidir(a, id, estado, siguiente(estado, d.aprueba), paso, d.aprueba, d.motivo)))
       throw new ConflictException('Alguien la decidió primero');

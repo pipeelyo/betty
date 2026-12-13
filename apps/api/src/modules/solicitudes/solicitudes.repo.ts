@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import type { CrearPermiso, EstadoSolicitud } from '@betty/contracts';
+import type { CrearPermiso, EstadoSolicitud, Solicitud } from '@betty/contracts';
 import { randomBytes } from 'node:crypto';
 import type { Peticion } from '../../plataforma/acceso';
 import { Datos, Tx } from '../../plataforma/datos';
@@ -20,7 +20,7 @@ export class SolicitudesRepo {
     return this.datos.en(a, (tx) => tx.solicitud.findUnique({ where: { id }, include: incluir }));
   }
 
-  crear(a: Peticion, p: CrearPermiso, requierePropietario: boolean, estado: EstadoSolicitud) {
+  crear(a: Peticion, p: Omit<CrearPermiso, 'tipo'> & { tipo: Solicitud['tipo'] }, requierePropietario: boolean, estado: EstadoSolicitud) {
     return this.datos.en(a, async (tx) => {
       const s = await tx.solicitud.create({
         data: {

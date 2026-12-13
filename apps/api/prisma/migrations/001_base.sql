@@ -20,7 +20,7 @@ CREATE TABLE identidad.membresia (
   copropiedad_id uuid NOT NULL,
   usuario_id uuid NOT NULL REFERENCES identidad.usuario,
   rol text NOT NULL CHECK (rol IN ('admin','consejo','revisor','contador','comite','propietario','arrendatario','porteria')),
-  desde date NOT NULL DEFAULT current_date,
+  desde date NOT NULL DEFAULT (now() AT TIME ZONE 'America/Bogota')::date,
   hasta date
 );
 CREATE INDEX ON identidad.membresia (usuario_id);
@@ -49,7 +49,7 @@ CREATE TABLE copropiedad.residente (
   usuario_id uuid NOT NULL,
   tipo text NOT NULL CHECK (tipo IN ('propietario','arrendatario')),
   vota boolean NOT NULL DEFAULT false,
-  desde date NOT NULL DEFAULT current_date,
+  desde date NOT NULL DEFAULT (now() AT TIME ZONE 'America/Bogota')::date,
   hasta date,
   FOREIGN KEY (copropiedad_id, unidad_id) REFERENCES copropiedad.unidad (copropiedad_id, id)
 );

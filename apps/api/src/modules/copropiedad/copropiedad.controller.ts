@@ -1,6 +1,6 @@
-import { Body, Controller, Get, Inject, Post } from '@nestjs/common';
+import { Body, Controller, Get, Inject, Param, ParseUUIDPipe, Post, Put } from '@nestjs/common';
 import { ApiBearerAuth, ApiBody, ApiConflictResponse, ApiCreatedResponse, ApiForbiddenResponse, ApiHeader, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
-import { CrearUnidad, MiCopropiedad, Unidad } from '@betty/contracts';
+import { CrearUnidad, MiCopropiedad, PermitirPago, Unidad } from '@betty/contracts';
 import { z } from 'zod';
 import { Actual, Peticion, Roles, SinCopropiedad } from '../../plataforma/acceso';
 import { openapi, Valida } from '../../plataforma/zod';
@@ -40,5 +40,14 @@ export class CopropiedadController {
   @ApiForbiddenResponse({ description: 'Solo administración' })
   crear(@Actual() a: Peticion, @Body(new Valida(CrearUnidad)) body: CrearUnidad) {
     return this.servicio.crear(a, body);
+  }
+
+  @Roles('propietario')
+  @Put('unidades/:id/pago-arrendatario')
+  @Activa()
+  @ApiBody({ schema: openapi(PermitirPago) })
+  @ApiOkResponse({ schema: openapi(PermitirPago) })
+  permitirPago(@Actual() a: Peticion, @Param('id', ParseUUIDPipe) id: string, @Body(new Valida(PermitirPago)) body: PermitirPago) {
+    return this.servicio.permitirPagoArrendatario(a, id, body.permite);
   }
 }

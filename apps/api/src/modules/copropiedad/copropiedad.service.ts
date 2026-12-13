@@ -1,4 +1,4 @@
-import { ConflictException, Inject, Injectable } from '@nestjs/common';
+import { ConflictException, Inject, Injectable, NotFoundException } from '@nestjs/common';
 import type { CrearUnidad, MiCopropiedad, Rol, Unidad } from '@betty/contracts';
 import type { Peticion } from '../../plataforma/acceso';
 import { Identidad } from '../identidad';
@@ -13,6 +13,7 @@ export interface Residencia {
   unidad: string;
   tipo: 'propietario' | 'arrendatario';
   desde: Date;
+  arrendatarioPaga: boolean;
 }
 
 @Injectable()
@@ -24,11 +25,27 @@ export class CopropiedadService {
 
   /** Unidades donde el usuario reside hoy en la copropiedad activa. */
   async residencias(a: Peticion): Promise<Residencia[]> {
-    return (await this.repo.residencias(a)).map((r) => ({ unidadId: r.unidadId, unidad: etiqueta(r.unidad), tipo: r.tipo as Residencia['tipo'], desde: r.desde }));
+    return (await this.repo.residencias(a)).map((r) => ({ unidadId: r.unidadId, unidad: etiqueta(r.unidad), tipo: r.tipo as Residencia['tipo'], desde: r.desde, arrendatarioPaga: r.unidad.arrendatarioPaga }));
+  }
+
+  /** Sin `ids`, todas las unidades de la copropiedad. */
+  async fichas(a: Pick<Peticion, 'usuarioId' | 'copropiedadId'>, ids?: string[]) {
+    return (await this.repo.porIds(a, ids)).map((u) => ({ id: u.id, unidad: etiqueta(u), arrendatarioPaga: u.arrendatarioPaga }));
+  }
+
+  async permitirPagoArrendatario(a: Peticion, unidadId: string, permite: boolean) {
+    const propia = (await this.residencias(a)).some((r) => r.unidadId === unidadId && r.tipo === 'propietario');
+    if (!propia) throw new NotFoundException('Esa unidad no es tuya');
+    await this.repo.permitirPagoArrendatario(a, unidadId, permite);
+    return { permite };
   }
 
   async etiquetas(a: Peticion, ids: string[]): Promise<Map<string, string>> {
     return new Map((await this.repo.porIds(a, ids)).map((u) => [u.id, etiqueta(u)]));
+  }
+
+  async nombre(copropiedadId: string): Promise<string> {
+    return (await this.repo.copropiedad('', copropiedadId))?.nombre ?? '';
   }
 
   async mias(usuarioId: string): Promise<MiCopropiedad[]> {

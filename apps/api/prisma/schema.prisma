@@ -6,7 +6,7 @@ generator client {
 datasource db {
   provider = "postgresql"
   url      = env("DATABASE_URL")
-  schemas  = ["identidad", "copropiedad", "solicitudes", "plataforma"]
+  schemas  = ["identidad", "copropiedad", "solicitudes", "finanzas", "documentos", "plataforma"]
 }
 
 model Usuario {
@@ -48,7 +48,8 @@ model Unidad {
   copropiedadId String      @map("copropiedad_id") @db.Uuid
   torre         String
   apto          String
-  coeficiente   Decimal     @db.Decimal(7, 4)
+  coeficiente      Decimal     @db.Decimal(7, 4)
+  arrendatarioPaga Boolean     @default(false) @map("arrendatario_paga")
   residentes    Residente[]
 
   @@unique([copropiedadId, torre, apto])
@@ -127,4 +128,58 @@ model Outbox {
 
   @@map("outbox")
   @@schema("plataforma")
+}
+
+model Movimiento {
+  id            String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  copropiedadId String   @map("copropiedad_id") @db.Uuid
+  unidadId      String   @map("unidad_id") @db.Uuid
+  tipo          String
+  concepto      String
+  valor         BigInt
+  vence         DateTime @db.Date
+  creado        DateTime @default(now()) @db.Timestamptz
+
+  @@map("movimiento")
+  @@schema("finanzas")
+}
+
+model Aplicacion {
+  id            String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  copropiedadId String @map("copropiedad_id") @db.Uuid
+  abonoId       String @map("abono_id") @db.Uuid
+  cargoId       String @map("cargo_id") @db.Uuid
+  valor         BigInt
+
+  @@map("aplicacion")
+  @@schema("finanzas")
+}
+
+model Recibo {
+  id            String  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  copropiedadId String  @map("copropiedad_id") @db.Uuid
+  abonoId       String  @map("abono_id") @db.Uuid
+  numero        Int
+  medio         String
+  referencia    String?
+
+  @@unique([copropiedadId, numero])
+  @@unique([copropiedadId, referencia])
+  @@map("recibo")
+  @@schema("finanzas")
+}
+
+model Documento {
+  id            String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  copropiedadId String   @map("copropiedad_id") @db.Uuid
+  unidadId      String   @map("unidad_id") @db.Uuid
+  solicitudId   String   @unique @map("solicitud_id") @db.Uuid
+  tipo          String
+  codigo        String   @unique
+  nombre        String
+  saldo         BigInt?
+  emitido       DateTime @default(now()) @db.Timestamptz
+
+  @@map("documento")
+  @@schema("documentos")
 }

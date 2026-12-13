@@ -22,3 +22,5 @@ INSERT INTO copropiedad.residente (copropiedad_id, unidad_id, usuario_id, tipo, 
   ('10000000-0000-4000-8000-00000000000a', '20000000-0000-4000-8000-000000000302', '00000000-0000-4000-8000-000000000003', 'arrendatario', false, '2020-01-01');
 INSERT INTO solicitudes.solicitud (copropiedad_id, unidad_id, solicitante_id, requiere_propietario, radicado, tipo, estado, fecha, descripcion) VALUES
   ('10000000-0000-4000-8000-00000000000a', '20000000-0000-4000-8000-000000000302', '00000000-0000-4000-8000-000000000003', true, 'P-EJEMPLO1', 'mudanza', 'espera_propietario', current_date + 7, 'Mudanza de salida, camión pequeño');
+INSERT INTO finanzas.movimiento (copropiedad_id, unidad_id, tipo, concepto, valor, vence) VALUES
+  ('10000000-0000-4000-8000-00000000000a', '20000000-0000-4000-8000-000000000302', 'cargo', 'Administración del mes', 350000, current_date);

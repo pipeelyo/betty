@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import type { CrearUnidad } from '@betty/contracts';
+import { diaColombia, type CrearUnidad } from '@betty/contracts';
 import type { Peticion } from '../../plataforma/acceso';
 import { Datos } from '../../plataforma/datos';
 
@@ -13,7 +13,7 @@ export class CopropiedadRepo {
 
   /** `soloDe`: únicamente las unidades donde ese usuario reside hoy. */
   unidades(a: Peticion, soloDe?: string) {
-    const hoy = new Date(new Date().toISOString().slice(0, 10));
+    const hoy = new Date(diaColombia());
     return this.datos.en(a, (tx) =>
       tx.unidad.findMany({
         where: soloDe ? { residentes: { some: { usuarioId: soloDe, OR: [{ hasta: null }, { hasta: { gte: hoy } }] } } } : {},
@@ -24,14 +24,21 @@ export class CopropiedadRepo {
   }
 
   residencias(a: Peticion) {
-    const hoy = new Date(new Date().toISOString().slice(0, 10));
+    const hoy = new Date(diaColombia());
     return this.datos.en(a, (tx) =>
       tx.residente.findMany({ where: { usuarioId: a.usuarioId, OR: [{ hasta: null }, { hasta: { gte: hoy } }] }, include: { unidad: true } }),
     );
   }
 
-  porIds(a: Peticion, ids: string[]) {
-    return this.datos.en(a, (tx) => tx.unidad.findMany({ where: { id: { in: ids } } }));
+  porIds(a: Pick<Peticion, 'usuarioId' | 'copropiedadId'>, ids?: string[]) {
+    return this.datos.en(a, (tx) => tx.unidad.findMany({ where: ids ? { id: { in: ids } } : {}, orderBy: [{ torre: 'asc' }, { apto: 'asc' }] }));
+  }
+
+  permitirPagoArrendatario(a: Peticion, unidadId: string, permite: boolean) {
+    return this.datos.en(a, async (tx) => {
+      await tx.unidad.update({ where: { id: unidadId }, data: { arrendatarioPaga: permite } });
+      await this.datos.auditar(tx, a, permite ? 'pago_arrendatario_permitido' : 'pago_arrendatario_retirado', unidadId);
+    });
   }
 
   crear(a: Peticion, datos: CrearUnidad) {
