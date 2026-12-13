@@ -1,6 +1,6 @@
 import type { Campo } from '@betty/contracts';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useState, type KeyboardEvent } from 'react';
 import { api } from '../../api/cliente';
 import { Boton } from '../../ui/Boton';
 import { Confirmar } from '../../ui/Confirmar';
@@ -26,6 +26,12 @@ export function Campos({ copropiedadId, fijos, insertar }: { copropiedadId: stri
       return refrescar();
     },
   });
+  // Enter en estos campos crea el campo, no envía la plantilla.
+  const conEnter = (e: KeyboardEvent) => {
+    if (e.key !== 'Enter') return;
+    e.preventDefault();
+    if (etiqueta.trim()) crear.mutate();
+  };
   const quitar = useMutation({
     meta: { ok: 'Campo quitado' },
     mutationFn: (clave: string) => api(`/campos/${clave}`, { copropiedad: copropiedadId, metodo: 'DELETE' }),
@@ -52,22 +58,14 @@ export function Campos({ copropiedadId, fijos, insertar }: { copropiedadId: stri
       </div>
       {creando && (
         <div className="space-y-2 rounded-lg border border-slate-200 p-3">
-          {/* Enter aquí crea el campo, no envía la plantilla. */}
-          <div
-            className="grid gap-2 sm:grid-cols-2"
-            onKeyDown={(e) => {
-              if (e.key !== 'Enter') return;
-              e.preventDefault();
-              if (etiqueta.trim()) crear.mutate();
-            }}
-          >
+          <div className="grid gap-2 sm:grid-cols-2">
             <label>
               Nombre del campo
-              <input className="campo" value={etiqueta} onChange={(e) => setEtiqueta(e.target.value)} maxLength={40} placeholder="Número de documento" />
+              <input className="campo" onKeyDown={conEnter} value={etiqueta} onChange={(e) => setEtiqueta(e.target.value)} maxLength={40} placeholder="Número de documento" />
             </label>
             <label>
               Valor fijo (opcional)
-              <input className="campo" value={valor} onChange={(e) => setValor(e.target.value)} maxLength={200} placeholder="Ej.: el NIT" />
+              <input className="campo" onKeyDown={conEnter} value={valor} onChange={(e) => setValor(e.target.value)} maxLength={200} placeholder="Ej.: el NIT" />
             </label>
           </div>
           <p className="text-sm text-slate-600">{valor ? 'Saldrá este mismo valor en todos los certificados.' : 'Sin valor fijo, lo escribe el residente al pedir el certificado.'}</p>
