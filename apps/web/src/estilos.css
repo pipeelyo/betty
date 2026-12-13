@@ -7,5 +7,11 @@
 @layer components {
   .campo { @apply w-full rounded-lg border border-slate-300 bg-white px-3 py-2 transition-colors focus:border-[var(--marca,#0f4c5c)] focus:outline-2 focus:outline-[var(--marca,#0f4c5c)]/30; }
   .boton { @apply rounded-lg bg-[var(--marca,#0f4c5c)] px-4 py-2 font-medium text-white transition hover:brightness-110 disabled:opacity-50; }
+  .texto-rico { @apply space-y-2; }
+  .texto-rico ul { @apply list-disc pl-6; }
+  .texto-rico ol { @apply list-decimal pl-6; }
+  .texto-rico h3 { @apply text-lg font-semibold; }
+  .texto-rico h4 { @apply font-semibold; }
+  .texto-rico a { @apply text-[var(--marca)] underline; }
   .tarjeta { @apply rounded-xl border border-[#dce1e5] bg-white p-4 shadow-[0_1px_3px_rgba(15,76,92,0.04),0_4px_12px_rgba(25,28,29,0.03)]; }
 }

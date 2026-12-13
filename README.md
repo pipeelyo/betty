@@ -52,6 +52,9 @@ pnpm test
 
 El RLS aísla copropiedades, no propietarios: que cada uno vea solo sus unidades lo aplica la API.
 
+## Licencias de terceros
+El editor de texto es TinyMCE alojado en la propia web y usado bajo **GPL** (`licenseKey="gpl"` en `apps/web/src/ui/EditorRico.tsx`). Antes de vender o entregar licencias de Betty, revisar con un abogado si eso es compatible o comprar la licencia comercial de TinyMCE.
+
 ## Estado
 Fases 1 a 5: permisos, certificados, cartera, comunicados, asambleas, reservas, portería, residentes y marca.
 

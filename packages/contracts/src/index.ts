@@ -151,7 +151,8 @@ export const CrearAsamblea = z.object({
   titulo: z.string().trim().min(1).max(120),
   fecha: z.iso.date(),
   lugar: z.string().trim().min(1).max(200), // sitio o enlace de la reunión
-  ordenDia: z.string().trim().min(1).max(4000),
+  // Texto con formato (HTML); quien lo pinta lo limpia.
+  ordenDia: z.string().trim().min(1).max(20000),
 });
 export type CrearAsamblea = z.infer<typeof CrearAsamblea>;
 export const OtorgarPoder = z.object({ unidadId: z.uuid(), email: z.email() });

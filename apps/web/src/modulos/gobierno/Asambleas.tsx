@@ -2,11 +2,16 @@ import { Icono, Titulo } from '../../ui/Icono';
 import { BotonIr, Vacio } from '../../ui/Vacio';
 import { MAYORIAS, TIPOS_ASAMBLEA, type Asamblea, type AsambleaDetalle, type MiCopropiedad } from '@betty/contracts';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { lazy, Suspense, useState, type FormEvent } from 'react';
+import toast from 'react-hot-toast';
 import { useSearchParams } from 'react-router';
 import { api } from '../../api/cliente';
 import { ErrorAmistoso } from '../../ui/ErrorAmistoso';
 import { Boton } from '../../ui/Boton';
 import { Esqueleto } from '../../ui/Esqueleto';
+import { TextoRico } from '../../ui/TextoRico';
+
+const EditorRico = lazy(() => import('../../ui/EditorRico'));
 
 const ESTADOS = { borrador: ['Borrador', 'bg-slate-100 text-slate-700'], convocada: ['Convocada', 'bg-amber-100 text-amber-900'], abierta: ['En curso', 'bg-green-100 text-green-900'], cerrada: ['Cerrada', 'bg-slate-200 text-slate-700'] } as const;
 const NOMBRES_MAYORIA = { simple: 'Mayoría simple', calificada: 'Mayoría calificada' };
@@ -24,19 +29,35 @@ function Lista({ copropiedad, abrir }: { copropiedad: MiCopropiedad; abrir: (id:
   const id = copropiedad.id;
   const cache = useQueryClient();
   const lista = useQuery({ queryKey: ['asambleas', id], queryFn: () => api<Asamblea[]>('/asambleas', { copropiedad: id }) });
+  // El editor pesa: se carga al abrir el formulario. `vez` lo deja en blanco tras guardar.
+  const [abierta, setAbierta] = useState(false);
+  const [ordenDia, setOrdenDia] = useState('');
+  const [vez, setVez] = useState(0);
   const crear = useMutation({
     meta: { ok: 'Asamblea creada en borrador' },
-    mutationFn: (d: FormData) => api<{ id: string }>('/asambleas', { copropiedad: id, cuerpo: Object.fromEntries(d) }),
+    mutationFn: (d: FormData) => api<{ id: string }>('/asambleas', { copropiedad: id, cuerpo: { ...Object.fromEntries(d), ordenDia } }),
     onSuccess: () => cache.invalidateQueries({ queryKey: ['asambleas', id] }),
   });
+  const guardar = (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const formulario = e.currentTarget;
+    if (!ordenDia) return void toast.error('Escribe el orden del día');
+    crear.mutate(new FormData(formulario), {
+      onSuccess: () => {
+        formulario.reset();
+        setOrdenDia('');
+        setVez((v) => v + 1);
+      },
+    });
+  };
 
   return (
     <section className="space-y-4">
       <Titulo icono="asambleas">Asambleas</Titulo>
       {copropiedad.roles.includes('admin') && (
-        <details className="tarjeta">
+        <details className="tarjeta" onToggle={(e) => e.currentTarget.open && setAbierta(true)}>
           <summary className="cursor-pointer font-medium">Nueva asamblea</summary>
-          <form className="mt-3 grid gap-3 sm:grid-cols-2" action={(d) => crear.mutate(d)}>
+          <form className="mt-3 grid gap-3 sm:grid-cols-2" onSubmit={guardar}>
             <label>
               Tipo
               <select className="campo" name="tipo">
@@ -59,10 +80,14 @@ function Lista({ copropiedad, abrir }: { copropiedad: MiCopropiedad; abrir: (id:
               Lugar o enlace
               <input className="campo" name="lugar" required maxLength={200} />
             </label>
-            <label className="sm:col-span-2">
-              Orden del día
-              <textarea className="campo" name="ordenDia" rows={4} required maxLength={4000} />
-            </label>
+            <div className="sm:col-span-2">
+              <p>Orden del día</p>
+              {abierta && (
+                <Suspense fallback={<Esqueleto />}>
+                  <EditorRico key={vez} alCambiar={setOrdenDia} />
+                </Suspense>
+              )}
+            </div>
             <Boton className="sm:col-start-2" cargando={crear.isPending}>
               Guardar borrador
             </Boton>
@@ -142,7 +167,7 @@ function Detalle({ id, copropiedad, volver }: { id: string; copropiedad: MiCopro
         <p className="text-sm text-slate-500">
           {a.tipo === 'ordinaria' ? 'Ordinaria' : 'Extraordinaria'} · {a.fecha} · {a.lugar}
         </p>
-        <p className="whitespace-pre-line">{a.ordenDia}</p>
+        <TextoRico valor={a.ordenDia} />
         {admin && siguiente && (
           <Boton className="print:hidden" cargando={actuar.isPending && actuar.variables?.ruta.endsWith(siguiente[0])} onClick={() => hacer(siguiente[2], `/asambleas/${id}/${siguiente[0]}`)}>
             {siguiente[1]}
