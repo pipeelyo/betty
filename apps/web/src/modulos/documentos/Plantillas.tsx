@@ -72,7 +72,7 @@ export function Plantillas({ copropiedadId, plantillas }: { copropiedadId: strin
         <form className="space-y-3" onSubmit={enviar}>
           <label className="block">
             Nombre del certificado
-            <input className="campo" name="nombre" defaultValue={editando === 'nueva' ? '' : editando.nombre} required maxLength={120} autoFocus />
+            <input className="campo" name="nombre" defaultValue={editando === 'nueva' ? '' : editando.nombre} required maxLength={120} />
           </label>
           <div>
             <p>Texto</p>
