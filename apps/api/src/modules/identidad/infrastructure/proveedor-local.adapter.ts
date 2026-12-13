@@ -1,3 +1,4 @@
+import { NotImplementedException } from '@nestjs/common';
 import { createHash, randomUUID, timingSafeEqual } from 'node:crypto';
 import { jwtVerify, SignJWT } from 'jose';
 import type { ProveedorIdentidad, RepositorioIdentidad } from '../application/puertos';
@@ -20,7 +21,11 @@ export class ProveedorLocal implements ProveedorIdentidad {
   async ingresar(email: string, clave: string) {
     const u = await this.repo.usuarioPorEmail(email);
     if (!u?.activo || !igual(clave, this.clave)) return null;
-    return new SignJWT().setProtectedHeader({ alg: 'HS256' }).setSubject(u.id).setExpirationTime('1h').sign(this.llave);
+    return { token: await new SignJWT().setProtectedHeader({ alg: 'HS256' }).setSubject(u.id).setExpirationTime('1h').sign(this.llave) };
+  }
+
+  async cambiarClave(): Promise<never> {
+    throw new NotImplementedException('En local todos usan DEV_PASSWORD');
   }
 
   /** En local basta un id nuevo: entra con DEV_PASSWORD. */

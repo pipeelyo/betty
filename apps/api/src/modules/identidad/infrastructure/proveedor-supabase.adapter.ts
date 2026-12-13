@@ -1,5 +1,5 @@
 import { randomBytes } from 'node:crypto';
-import { HttpException, NotImplementedException, ServiceUnavailableException } from '@nestjs/common';
+import { BadRequestException, HttpException, NotImplementedException, ServiceUnavailableException } from '@nestjs/common';
 import { createRemoteJWKSet, jwtVerify } from 'jose';
 import type { ProveedorIdentidad } from '../application/puertos';
 
@@ -29,17 +29,27 @@ export class ProveedorSupabase implements ProveedorIdentidad {
     if (r.status === 400) return null; // credenciales incorrectas o correo sin confirmar
     if (r.status === 429) throw new HttpException('Demasiados intentos; espera un momento', 429);
     if (!r.ok) throw new ServiceUnavailableException('No se pudo ingresar; inténtalo de nuevo');
-    return ((await r.json()) as { access_token: string }).access_token;
+    const s = (await r.json()) as { access_token: string; user?: { app_metadata?: { cambiar_clave?: boolean } } };
+    return { token: s.access_token, cambiarClave: s.user?.app_metadata?.cambiar_clave === true };
   }
 
   /** La administración entrega la clave temporal; a una cuenta que ya existe no se le toca la suya. */
-  async crearCuenta(email: string) {
+  async crearCuenta(email: string, clave?: string) {
     if (!this.llaveSecreta) throw new NotImplementedException('No agregamos a la persona: falta activar la creación de cuentas. Pide a quien administra el sistema que configure la llave secreta de Supabase.');
-    const claveTemporal = randomBytes(9).toString('base64url');
-    const r = await this.admin('', { method: 'POST', body: JSON.stringify({ email, password: claveTemporal, email_confirm: true }) });
+    const claveTemporal = clave ?? randomBytes(9).toString('base64url');
+    const r = await this.admin('', { method: 'POST', body: JSON.stringify({ email, password: claveTemporal, email_confirm: true, app_metadata: { cambiar_clave: true } }) });
     if (r.ok) return { id: ((await r.json()) as { id: string }).id, claveTemporal };
-    if (r.status === 422 && ((await r.json()) as { error_code?: string }).error_code === 'email_exists') return { id: await this.buscar(email), cuentaExistente: true };
+    const error = r.status === 422 ? ((await r.json()) as { error_code?: string }).error_code : undefined;
+    if (error === 'email_exists') return { id: await this.buscar(email), cuentaExistente: true };
+    if (error === 'weak_password') throw new BadRequestException('Supabase no aceptó esa contraseña; usa una más larga o menos común.');
     throw new ServiceUnavailableException('No pudimos crear la cuenta; inténtalo de nuevo');
+  }
+
+  async cambiarClave(id: string, nueva: string) {
+    if (!this.llaveSecreta) throw new NotImplementedException('Falta configurar la llave secreta de Supabase para cambiar la contraseña.');
+    const r = await this.admin(`/${id}`, { method: 'PUT', body: JSON.stringify({ password: nueva, app_metadata: { cambiar_clave: false } }) });
+    if (r.status === 422) throw new BadRequestException('Supabase no aceptó esa contraseña; usa una más larga o menos común.');
+    if (!r.ok) throw new ServiceUnavailableException('No pudimos cambiar la contraseña; inténtalo de nuevo');
   }
 
   // shortcut: recorre las cuentas de a 1000; guardar el id por correo si el proyecto crece a decenas de miles.

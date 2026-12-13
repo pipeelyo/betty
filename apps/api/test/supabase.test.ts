@@ -10,7 +10,7 @@ afterEach(() => vi.restoreAllMocks());
 describe('ingreso con Supabase', () => {
   it('pide el token con la llave pública', async () => {
     const fetch = responde(200, { access_token: 'token' });
-    expect(await proveedor.ingresar('a@b.co', 'clave')).toBe('token');
+    expect(await proveedor.ingresar('a@b.co', 'clave')).toEqual({ token: 'token', cambiarClave: false });
     expect(fetch).toHaveBeenCalledWith('https://x.supabase.co/auth/v1/token?grant_type=password', expect.objectContaining({ headers: expect.objectContaining({ apikey: 'llave-publica' }) }));
   });
 
@@ -24,9 +24,11 @@ describe('ingreso con Supabase', () => {
   });
 });
 
+const falso = { ingresar: async () => null, verificar: async () => 'id', crearCuenta: async () => ({ id: 'id' }), cambiarClave: async () => {} };
+
 describe('cuenta sin registrar en Betty', () => {
   it('avisa al ingresar en vez de dar una sesión que se cae sola', async () => {
-    const proveedor = { ingresar: async () => 'token', verificar: async () => 'id', crearCuenta: async () => ({ id: 'id' }) };
+    const proveedor = { ...falso, ingresar: async () => ({ token: 'token' }) };
     const con = (usuario: unknown) => new Identidad(proveedor, { usuario: async () => usuario } as unknown as RepositorioIdentidad);
     expect(await con(null).ingresar('a@b.co', 'x')).toBe('sin-acceso');
     expect(await con({ activo: true }).ingresar('a@b.co', 'x')).toEqual({ token: 'token' });
@@ -54,5 +56,31 @@ describe('crear cuentas', () => {
       .mockResolvedValueOnce(new Response(JSON.stringify({ users: [{ id: 'viejo', email: 'A@B.co' }] })));
     expect(await conLlave.crearCuenta('a@b.co')).toEqual({ id: 'viejo', cuentaExistente: true });
     expect(fetch.mock.calls[1][1]?.method).toBeUndefined();
+  });
+});
+
+describe('contraseña temporal', () => {
+  const registrado = { usuario: async () => ({ activo: true }) } as unknown as RepositorioIdentidad;
+
+  it('no entrega sesión hasta que la persona la cambie', async () => {
+    let temporal = true;
+    const cambiarClave = vi.fn(async () => void (temporal = false));
+    const identidad = new Identidad({ ...falso, ingresar: async () => ({ token: 't', cambiarClave: temporal }), cambiarClave }, registrado);
+    expect(await identidad.ingresar('a@b.co', 'temporal')).toEqual({ cambiarClave: true });
+    expect(await identidad.cambiarClave('a@b.co', 'temporal', 'la-definitiva')).toEqual({ token: 't' });
+    expect(cambiarClave).toHaveBeenCalledWith('id', 'la-definitiva');
+  });
+
+  it('sin la clave actual no se cambia nada', async () => {
+    const cambiarClave = vi.fn();
+    expect(await new Identidad({ ...falso, cambiarClave }, registrado).cambiarClave('a@b.co', 'mala', 'otra-clave')).toBeNull();
+    expect(cambiarClave).not.toHaveBeenCalled();
+  });
+
+  it('usa la que escribió la administración y marca la cuenta', async () => {
+    const fetch = responde(200, { id: 'nuevo' });
+    const r = await new ProveedorSupabase('https://x.supabase.co', 'publica', 'secreta').crearCuenta('a@b.co', 'elegida-123');
+    expect(r.claveTemporal).toBe('elegida-123');
+    expect(JSON.parse(String(fetch.mock.calls[0][1]?.body))).toMatchObject({ password: 'elegida-123', app_metadata: { cambiar_clave: true } });
   });
 });

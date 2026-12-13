@@ -42,7 +42,7 @@ export function Residentes({ copropiedad }: { copropiedad: MiCopropiedad }) {
           const formulario = e.currentTarget;
           const d = new FormData(formulario);
           crear.mutate(
-            { nombre: d.get('nombre'), email: String(d.get('email')), rol, ...(conUnidad ? { unidadId: d.get('unidadId') } : {}), vota: d.has('vota') },
+            { nombre: d.get('nombre'), email: String(d.get('email')), rol, ...(conUnidad ? { unidadId: d.get('unidadId') } : {}), ...(d.get('clave') ? { clave: String(d.get('clave')) } : {}), vota: d.has('vota') },
             { onSuccess: () => formulario.reset() },
           );
         }}
@@ -77,6 +77,10 @@ export function Residentes({ copropiedad }: { copropiedad: MiCopropiedad }) {
             </select>
           </label>
         )}
+        <label>
+          Contraseña temporal
+          <input className="campo" name="clave" minLength={8} maxLength={72} autoComplete="off" placeholder="Vacía: se genera una" />
+        </label>
         {rol === 'propietario' && (
           <label className="flex items-center gap-2">
             <input type="checkbox" name="vota" /> Vota en asambleas por la unidad
@@ -98,7 +102,7 @@ export function Residentes({ copropiedad }: { copropiedad: MiCopropiedad }) {
                   Copiar
                 </button>
               </p>
-              <p className="text-sm text-slate-600">Entrégasela ahora: no se volverá a mostrar.</p>
+              <p className="text-sm text-slate-600">Entrégasela ahora: no se volverá a mostrar. En su primer ingreso tendrá que cambiarla.</p>
             </>
           ) : (
             <p>

@@ -10,9 +10,21 @@ export class Identidad {
 
   /** null: clave mala. 'sin-acceso': la cuenta existe en el proveedor pero nadie la registró en Betty. */
   async ingresar(email: string, clave: string) {
-    const token = await this.proveedor.ingresar(email, clave);
-    if (!token) return null;
-    return (await this.usuarioDeToken(token)) ? { token } : ('sin-acceso' as const);
+    const s = await this.proveedor.ingresar(email, clave);
+    if (!s) return null;
+    if (!(await this.usuarioDeToken(s.token))) return 'sin-acceso' as const;
+    // Con la temporal no se entrega el token: la administración la conoce.
+    return s.cambiarClave ? { cambiarClave: true } : { token: s.token };
+  }
+
+  /** Exige la contraseña actual, así que no hace falta sesión. */
+  async cambiarClave(email: string, clave: string, nueva: string) {
+    const s = await this.proveedor.ingresar(email, clave);
+    if (!s) return null;
+    const id = await this.usuarioDeToken(s.token);
+    if (!id) return 'sin-acceso' as const;
+    await this.proveedor.cambiarClave(id, nueva);
+    return this.ingresar(email, nueva);
   }
 
   async usuarioDeToken(token: string): Promise<string | null> {
@@ -37,10 +49,10 @@ export class Identidad {
   }
 
   /** Crea la persona si no existe y le da el rol en la copropiedad. */
-  async alta(q: Actor, { email, nombre, rol }: { email: string; nombre: string; rol: Rol }) {
+  async alta(q: Actor, { email, nombre, rol, clave }: { email: string; nombre: string; rol: Rol; clave?: string }) {
     const correo = email.toLowerCase();
     const registrada = await this.repo.usuarioPorEmail(correo);
-    const cuenta = registrada ? { id: registrada.id, cuentaExistente: true } : await this.proveedor.crearCuenta(correo);
+    const cuenta = registrada ? { id: registrada.id, cuentaExistente: true } : await this.proveedor.crearCuenta(correo, clave);
     if (!registrada) await this.repo.crearUsuario(q, { id: cuenta.id, email: correo, nombre });
     if (!(await this.rolesEn(cuenta.id, q.copropiedadId)).includes(rol)) await this.repo.agregarMembresia(q, cuenta.id, rol);
     return cuenta;

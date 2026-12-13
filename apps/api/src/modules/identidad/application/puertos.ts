@@ -10,11 +10,13 @@ export interface Actor {
 export const PROVEEDOR_IDENTIDAD = Symbol('PROVEEDOR_IDENTIDAD');
 export interface ProveedorIdentidad {
   /** null si las credenciales no sirven. */
-  ingresar(email: string, clave: string): Promise<string | null>;
+  ingresar(email: string, clave: string): Promise<{ token: string; cambiarClave?: boolean } | null>;
+  /** Pone la contraseña definitiva y quita la marca de temporal. */
+  cambiarClave(id: string, nueva: string): Promise<void>;
   /** Id del usuario, o null si el token no es válido. */
   verificar(token: string): Promise<string | null>;
   /** Id con el que la persona podrá entrar. Si la cuenta es nueva y necesita clave, viene la temporal. */
-  crearCuenta(email: string): Promise<{ id: string; claveTemporal?: string; cuentaExistente?: boolean }>;
+  crearCuenta(email: string, clave?: string): Promise<{ id: string; claveTemporal?: string; cuentaExistente?: boolean }>;
 }
 
 export const REPOSITORIO_IDENTIDAD = Symbol('REPOSITORIO_IDENTIDAD');

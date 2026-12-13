@@ -24,7 +24,7 @@ pnpm test
 1. Crea un proyecto y aplica `apps/api/prisma/migrations` en orden; después, `GRANT betty_app TO postgres;`.
 2. Crea tu usuario en Authentication y regístralo en `identidad.usuario` con ese mismo id, con su copropiedad y membresía `admin` (`semilla.sql` muestra las columnas; no la ejecutes allí, son datos de ejemplo).
 3. En `apps/api/.env`: `AUTH_MODE=supabase`, `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` y `DATABASE_URL` (cadena «Session pooler» del proyecto).
-4. Para crear personas desde Residentes, `SUPABASE_SECRET_KEY` (nunca en el repositorio ni en la web). Betty muestra una contraseña temporal una sola vez; todavía no hay pantalla para cambiarla.
+4. Para crear personas desde Residentes, `SUPABASE_SECRET_KEY` (nunca en el repositorio ni en la web). La administración escribe una contraseña temporal (o Betty la genera) y la persona debe cambiarla en su primer ingreso. Si la olvida, todavía no hay recuperación desde la app.
 
 ## Mapa
 | Carpeta | Contiene |
@@ -59,7 +59,7 @@ Límites conocidos de la fase 3: pagos simulados; sin intereses automáticos, sa
 
 Límites conocidos de la fase 4: los comunicados solo se ven en la app (sin correo) y lo leído se recuerda por navegador; las asambleas no tienen segunda convocatoria, el apoderado debe ser usuario de la copropiedad y el acta se imprime desde la web con la asistencia y los totales, sin pasar por `documentos`.
 
-Límites conocidos de la fase 5: las personas nuevas entran en local con `DEV_PASSWORD` y contra Supabase con una contraseña temporal que no pueden cambiar; no se crean copropiedades ni más administradores desde la app; las reservas no tienen tarifas ni horarios por zona, y las zonas no se editan ni se borran; portería sin minuta ni parqueadero de visitantes.
+Límites conocidos de la fase 5: las personas nuevas entran en local con `DEV_PASSWORD` y contra Supabase con una contraseña temporal que cambian al entrar, sin recuperación si la olvidan; no se crean copropiedades ni más administradores desde la app; las reservas no tienen tarifas ni horarios por zona, y las zonas no se editan ni se borran; portería sin minuta ni parqueadero de visitantes.
 
 Reglas de asamblea por defecto (se cambian en Ajustes; **confirmarlas con un abogado**): quórum de más del 50 % de los coeficientes y al menos dos unidades; mayoría simple sobre lo presente y calificada del 70 % del total; máximo 2 poderes por apoderado; la ordinaria se convoca con 15 días.
 

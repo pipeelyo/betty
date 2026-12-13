@@ -6,8 +6,14 @@ export type Rol = z.infer<typeof Rol>;
 
 export const Ingreso = z.object({ email: z.email(), clave: z.string().min(1).max(200) });
 export type Ingreso = z.infer<typeof Ingreso>;
-export const Sesion = z.object({ token: z.string() });
+// Con contraseña temporal no hay token: primero hay que cambiarla.
+export const Sesion = z.object({ token: z.string().optional(), cambiarClave: z.boolean().optional() });
 export type Sesion = z.infer<typeof Sesion>;
+const claveNueva = z.string().min(8, 'Usa al menos 8 caracteres').max(72);
+export const CambiarClave = z
+  .object({ email: z.email(), clave: z.string().min(1).max(200), nueva: claveNueva })
+  .refine((c) => c.nueva !== c.clave, { message: 'Elige una contraseña distinta de la temporal', path: ['nueva'] });
+export type CambiarClave = z.infer<typeof CambiarClave>;
 
 export const Perfil = z.object({
   id: z.uuid(),
@@ -209,7 +215,7 @@ export type AsambleaDetalle = z.infer<typeof AsambleaDetalle>;
 export const ROLES_CREABLES = ['propietario', 'arrendatario', 'porteria', 'consejo', 'revisor', 'contador', 'comite'] as const;
 const texto = (max: number) => z.string().trim().min(1).max(max);
 export const CrearUsuario = z
-  .object({ email: z.email(), nombre: texto(120), rol: z.enum(ROLES_CREABLES), unidadId: z.uuid().optional(), vota: z.boolean().default(false) })
+  .object({ email: z.email(), nombre: texto(120), rol: z.enum(ROLES_CREABLES), unidadId: z.uuid().optional(), vota: z.boolean().default(false), clave: z.string().min(8, 'Usa al menos 8 caracteres').max(72).optional() })
   .refine((u) => (u.rol === 'propietario' || u.rol === 'arrendatario') === !!u.unidadId, { message: 'La unidad va solo con propietario o arrendatario', path: ['unidadId'] });
 export type CrearUsuario = z.infer<typeof CrearUsuario>;
 export const UsuarioCreado = z.object({ usuarioId: z.uuid(), claveTemporal: z.string().optional(), cuentaExistente: z.boolean().optional() });
