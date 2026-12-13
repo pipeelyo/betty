@@ -62,6 +62,19 @@ export function ErrorAmistoso({ error, titulo = '¡Ups! Algo salió mal', reinte
   );
 }
 
+export function SinCopropiedades({ reintentar, alSalir }: { reintentar: () => void; alSalir: () => void }) {
+  return (
+    <Aviso rol="status" dibujo={<Robot />} titulo="Aún no tienes una copropiedad" texto="Tu cuenta entró bien, pero todavía no está asignada a ninguna. Cuando te asignen, vuelve a intentarlo.">
+      <button type="button" className={PRINCIPAL} onClick={reintentar}>
+        Intentar de nuevo
+      </button>
+      <button type="button" className={SECUNDARIO} onClick={alSalir}>
+        Cerrar sesión
+      </button>
+    </Aviso>
+  );
+}
+
 /** Atrapa fallos al pintar, que si no dejan la pantalla en blanco. */
 export class Barrera extends Component<{ children: ReactNode }, { fallo: boolean }> {
   state = { fallo: false };

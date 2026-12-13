@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useEffect } from 'react';
 import { Navigate, Route, Routes, useParams } from 'react-router';
 import { api, ErrorApi } from '../api/cliente';
-import { Barrera, ErrorAmistoso } from '../ui/ErrorAmistoso';
+import { Barrera, ErrorAmistoso, SinCopropiedades } from '../ui/ErrorAmistoso';
 import { EsqueletoPagina } from '../ui/Esqueleto';
 import { Certificados } from '../modulos/documentos/Certificados';
 import { Cartera } from '../modulos/finanzas/Cartera';
@@ -35,7 +35,12 @@ export function Panel({ alSalir }: { alSalir: () => void }) {
       </main>
     );
   if (!perfil.data || !mias.data) return <EsqueletoPagina />;
-  if (!mias.data.length) return <p className="p-4">Tu usuario no tiene copropiedades asignadas.</p>;
+  if (!mias.data.length)
+    return (
+      <main className="grid min-h-screen place-items-center p-4">
+        <SinCopropiedades reintentar={() => mias.refetch()} alSalir={alSalir} />
+      </main>
+    );
 
   return (
     <Routes>
