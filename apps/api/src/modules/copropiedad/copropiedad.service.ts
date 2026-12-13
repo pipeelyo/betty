@@ -56,10 +56,10 @@ export class CopropiedadService {
 
   async crearUsuario(a: Peticion, u: CrearUsuario) {
     if (u.unidadId && !(await this.repo.porIds(a, [u.unidadId])).length) throw new NotFoundException('Unidad no encontrada');
-    const usuarioId = await this.identidad.alta(a, u);
+    const { id: usuarioId, ...cuenta } = await this.identidad.alta(a, u);
     if (u.unidadId && !(await this.repo.agregarResidente(a, { usuarioId, unidadId: u.unidadId, tipo: u.rol, vota: u.rol === 'propietario' && u.vota })))
       throw new ConflictException('Esa persona ya está registrada en la unidad');
-    return { usuarioId };
+    return { usuarioId, ...cuenta };
   }
 
   async retirarUsuario(a: Peticion, { usuarioId, rol }: RetirarUsuario) {

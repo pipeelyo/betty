@@ -212,6 +212,8 @@ export const CrearUsuario = z
   .object({ email: z.email(), nombre: texto(120), rol: z.enum(ROLES_CREABLES), unidadId: z.uuid().optional(), vota: z.boolean().default(false) })
   .refine((u) => (u.rol === 'propietario' || u.rol === 'arrendatario') === !!u.unidadId, { message: 'La unidad va solo con propietario o arrendatario', path: ['unidadId'] });
 export type CrearUsuario = z.infer<typeof CrearUsuario>;
+export const UsuarioCreado = z.object({ usuarioId: z.uuid(), claveTemporal: z.string().optional(), cuentaExistente: z.boolean().optional() });
+export type UsuarioCreado = z.infer<typeof UsuarioCreado>;
 export const RetirarUsuario = z.object({ usuarioId: z.uuid(), rol: z.enum(ROLES_CREABLES) });
 export type RetirarUsuario = z.infer<typeof RetirarUsuario>;
 export const Usuario = z.object({

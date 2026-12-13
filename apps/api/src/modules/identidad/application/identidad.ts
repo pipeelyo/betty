@@ -36,16 +36,14 @@ export class Identidad {
     return { id: u.id, nombre: u.nombre };
   }
 
-  /** Crea la persona si no existe y le da el rol en la copropiedad. Devuelve su id. */
-  async alta(q: Actor, { email, nombre, rol }: { email: string; nombre: string; rol: Rol }): Promise<string> {
+  /** Crea la persona si no existe y le da el rol en la copropiedad. */
+  async alta(q: Actor, { email, nombre, rol }: { email: string; nombre: string; rol: Rol }) {
     const correo = email.toLowerCase();
-    let id = (await this.repo.usuarioPorEmail(correo))?.id;
-    if (!id) {
-      id = await this.proveedor.crearCuenta(correo);
-      await this.repo.crearUsuario(q, { id, email: correo, nombre });
-    }
-    if (!(await this.rolesEn(id, q.copropiedadId)).includes(rol)) await this.repo.agregarMembresia(q, id, rol);
-    return id;
+    const registrada = await this.repo.usuarioPorEmail(correo);
+    const cuenta = registrada ? { id: registrada.id, cuentaExistente: true } : await this.proveedor.crearCuenta(correo);
+    if (!registrada) await this.repo.crearUsuario(q, { id: cuenta.id, email: correo, nombre });
+    if (!(await this.rolesEn(cuenta.id, q.copropiedadId)).includes(rol)) await this.repo.agregarMembresia(q, cuenta.id, rol);
+    return cuenta;
   }
 
   /** Personas con una membresía vigente en la copropiedad. */

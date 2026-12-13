@@ -1,4 +1,4 @@
-import { ROLES_CREABLES, type MiCopropiedad, type Rol, type Unidad, type Usuario } from '@betty/contracts';
+import { ROLES_CREABLES, type MiCopropiedad, type Rol, type Unidad, type Usuario, type UsuarioCreado } from '@betty/contracts';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { api } from '../../api/cliente';
@@ -16,7 +16,15 @@ export function Residentes({ copropiedad }: { copropiedad: MiCopropiedad }) {
   const lista = useQuery({ queryKey: ['usuarios', id], queryFn: () => api<Usuario[]>('/usuarios', { copropiedad: id }) });
   const unidades = useQuery({ queryKey: ['unidades', id], queryFn: () => api<Unidad[]>('/unidades', { copropiedad: id }) });
   const refrescar = () => cache.invalidateQueries({ queryKey: ['usuarios', id] });
-  const crear = useMutation({ meta: { ok: 'Persona agregada' }, mutationFn: (cuerpo: object) => api('/usuarios', { copropiedad: id, cuerpo }), onSuccess: refrescar });
+  const [nueva, setNueva] = useState<UsuarioCreado & { email: string }>();
+  const crear = useMutation({
+    meta: { ok: 'Persona agregada' },
+    mutationFn: (cuerpo: { email: string; [campo: string]: unknown }) => api<UsuarioCreado>('/usuarios', { copropiedad: id, cuerpo }),
+    onSuccess: (r, { email }) => {
+      setNueva({ ...r, email });
+      return refrescar();
+    },
+  });
   const retirar = useMutation({
     meta: { ok: 'Acceso retirado' },
     mutationFn: (u: Usuario) => api('/usuarios/retiro', { copropiedad: id, cuerpo: { usuarioId: u.usuarioId, rol: u.rol } }),
@@ -33,7 +41,7 @@ export function Residentes({ copropiedad }: { copropiedad: MiCopropiedad }) {
           const formulario = e.currentTarget;
           const d = new FormData(formulario);
           crear.mutate(
-            { nombre: d.get('nombre'), email: d.get('email'), rol, ...(conUnidad ? { unidadId: d.get('unidadId') } : {}), vota: d.has('vota') },
+            { nombre: d.get('nombre'), email: String(d.get('email')), rol, ...(conUnidad ? { unidadId: d.get('unidadId') } : {}), vota: d.has('vota') },
             { onSuccess: () => formulario.reset() },
           );
         }}
@@ -78,6 +86,29 @@ export function Residentes({ copropiedad }: { copropiedad: MiCopropiedad }) {
         </Boton>
       </form>
 
+      {nueva && (nueva.claveTemporal || nueva.cuentaExistente) && (
+        <div role="status" className="tarjeta space-y-2 border-amber-300 bg-amber-50">
+          {nueva.claveTemporal ? (
+            <>
+              <p className="font-semibold">Contraseña temporal de {nueva.email}</p>
+              <p className="flex flex-wrap items-center gap-3">
+                <code className="rounded-lg bg-white px-3 py-2 text-lg select-all">{nueva.claveTemporal}</code>
+                <button type="button" className="text-sm underline" onClick={() => navigator.clipboard.writeText(nueva.claveTemporal!)}>
+                  Copiar
+                </button>
+              </p>
+              <p className="text-sm text-slate-600">Entrégasela ahora: no se volverá a mostrar.</p>
+            </>
+          ) : (
+            <p>
+              {nueva.email} ya tenía cuenta: entra con su contraseña de siempre.
+            </p>
+          )}
+          <button type="button" className="text-sm underline" onClick={() => setNueva(undefined)}>
+            Listo, cerrar
+          </button>
+        </div>
+      )}
       {lista.isLoading && <Esqueleto />}
       {lista.error && !lista.data && <ErrorAmistoso error={lista.error} reintentar={lista.refetch} />}
       <ul className="space-y-3">

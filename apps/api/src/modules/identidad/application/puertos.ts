@@ -13,8 +13,8 @@ export interface ProveedorIdentidad {
   ingresar(email: string, clave: string): Promise<string | null>;
   /** Id del usuario, o null si el token no es válido. */
   verificar(token: string): Promise<string | null>;
-  /** Id con el que la persona podrá entrar. */
-  crearCuenta(email: string): Promise<string>;
+  /** Id con el que la persona podrá entrar. Si la cuenta es nueva y necesita clave, viene la temporal. */
+  crearCuenta(email: string): Promise<{ id: string; claveTemporal?: string; cuentaExistente?: boolean }>;
 }
 
 export const REPOSITORIO_IDENTIDAD = Symbol('REPOSITORIO_IDENTIDAD');

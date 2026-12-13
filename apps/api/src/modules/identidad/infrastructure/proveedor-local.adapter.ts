@@ -25,7 +25,7 @@ export class ProveedorLocal implements ProveedorIdentidad {
 
   /** En local basta un id nuevo: entra con DEV_PASSWORD. */
   async crearCuenta() {
-    return randomUUID();
+    return { id: randomUUID() };
   }
 
   async verificar(token: string) {
