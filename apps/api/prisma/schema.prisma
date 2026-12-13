@@ -6,7 +6,7 @@ generator client {
 datasource db {
   provider = "postgresql"
   url      = env("DATABASE_URL")
-  schemas  = ["identidad", "copropiedad", "plataforma"]
+  schemas  = ["identidad", "copropiedad", "solicitudes", "plataforma"]
 }
 
 model Usuario {
@@ -63,6 +63,7 @@ model Residente {
   usuarioId     String    @map("usuario_id") @db.Uuid
   tipo          String
   hasta         DateTime? @db.Date
+  desde         DateTime  @default(now()) @db.Date
   unidad        Unidad    @relation(fields: [unidadId], references: [id])
 
   @@map("residente")
@@ -78,5 +79,52 @@ model Auditoria {
   creado        DateTime @default(now()) @db.Timestamptz
 
   @@map("auditoria")
+  @@schema("plataforma")
+}
+
+model Solicitud {
+  id                  String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  copropiedadId       String     @map("copropiedad_id") @db.Uuid
+  unidadId            String     @map("unidad_id") @db.Uuid
+  solicitanteId       String     @map("solicitante_id") @db.Uuid
+  requierePropietario Boolean    @map("requiere_propietario")
+  radicado            String
+  tipo                String
+  estado              String
+  fecha               DateTime   @db.Date
+  descripcion         String
+  creado              DateTime   @default(now()) @db.Timestamptz
+  decisiones          Decision[]
+
+  @@unique([copropiedadId, radicado])
+  @@map("solicitud")
+  @@schema("solicitudes")
+}
+
+model Decision {
+  id            String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  copropiedadId String    @map("copropiedad_id") @db.Uuid
+  solicitudId   String    @map("solicitud_id") @db.Uuid
+  decisorId     String    @map("decisor_id") @db.Uuid
+  paso          String
+  aprueba       Boolean
+  motivo        String?
+  creado        DateTime  @default(now()) @db.Timestamptz
+  solicitud     Solicitud @relation(fields: [solicitudId], references: [id])
+
+  @@map("decision")
+  @@schema("solicitudes")
+}
+
+model Outbox {
+  id            String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  copropiedadId String    @map("copropiedad_id") @db.Uuid
+  modulo        String
+  tipo          String
+  datos         Json
+  creado        DateTime  @default(now()) @db.Timestamptz
+  procesado     DateTime? @db.Timestamptz
+
+  @@map("outbox")
   @@schema("plataforma")
 }

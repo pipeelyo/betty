@@ -1,8 +1,9 @@
 import type { MiCopropiedad, Perfil } from '@betty/contracts';
 import { useQuery } from '@tanstack/react-query';
 import { useEffect } from 'react';
-import { Navigate, Route, Routes, useNavigate, useParams } from 'react-router';
+import { Navigate, NavLink, Route, Routes, useNavigate, useParams } from 'react-router';
 import { api, ErrorApi } from '../api/cliente';
+import { Permisos } from '../modulos/solicitudes/Permisos';
 import { Unidades } from '../modulos/copropiedad/Unidades';
 
 export function Panel({ alSalir }: { alSalir: () => void }) {
@@ -20,7 +21,7 @@ export function Panel({ alSalir }: { alSalir: () => void }) {
 
   return (
     <Routes>
-      <Route path="/c/:id" element={<Activa perfil={perfil.data} mias={mias.data} alSalir={alSalir} />} />
+      <Route path="/c/:id/:seccion?" element={<Activa perfil={perfil.data} mias={mias.data} alSalir={alSalir} />} />
       <Route path="*" element={<Navigate to={`/c/${mias.data[0].id}`} replace />} />
     </Routes>
   );
@@ -29,9 +30,15 @@ export function Panel({ alSalir }: { alSalir: () => void }) {
 /** La copropiedad activa vive en la URL: recargar o compartir el enlace conserva el contexto. */
 function Activa({ perfil, mias, alSalir }: { perfil: Perfil; mias: MiCopropiedad[]; alSalir: () => void }) {
   const ir = useNavigate();
-  const { id } = useParams();
+  const { id, seccion } = useParams();
   const activa = mias.find((c) => c.id === id);
   if (!activa) return <Navigate to={`/c/${mias[0].id}`} replace />;
+  const tiene = (...roles: string[]) => activa.roles.some((r) => roles.includes(r));
+  // La API decide el acceso; esto solo oculta lo que respondería 403.
+  const ve = {
+    unidades: activa.roles.some((r) => r !== 'comite'),
+    permisos: tiene('admin', 'consejo', 'propietario', 'arrendatario', 'porteria'),
+  };
   return (
     <>
       <header className="text-white" style={{ background: activa.color }}>
@@ -54,8 +61,21 @@ function Activa({ perfil, mias, alSalir }: { perfil: Perfil; mias: MiCopropiedad
           </button>
         </div>
       </header>
+      <nav className="mx-auto flex max-w-5xl gap-2 px-4 pt-4">
+        {[
+          ['Unidades', `/c/${activa.id}`, ve.unidades],
+          ['Permisos', `/c/${activa.id}/permisos`, ve.permisos],
+        ].map(
+          ([texto, ruta, visible]) =>
+            visible && (
+              <NavLink key={String(ruta)} to={String(ruta)} end className={({ isActive }) => `rounded-lg px-3 py-1.5 ${isActive ? 'bg-slate-900 text-white' : 'bg-white'}`}>
+                {texto}
+              </NavLink>
+            ),
+        )}
+      </nav>
       <main className="mx-auto max-w-5xl p-4">
-        <Unidades key={activa.id} copropiedad={activa} />
+        {seccion === 'permisos' && ve.permisos ? <Permisos key={activa.id} copropiedad={activa} /> : <Unidades key={activa.id} copropiedad={activa} />}
       </main>
     </>
   );

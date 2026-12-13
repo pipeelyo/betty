@@ -17,6 +17,8 @@ INSERT INTO copropiedad.unidad (id, copropiedad_id, torre, apto, coeficiente) VA
   ('20000000-0000-4000-8000-000000000301', '10000000-0000-4000-8000-00000000000a', '1', '301', 0.5),
   ('20000000-0000-4000-8000-000000000302', '10000000-0000-4000-8000-00000000000a', '1', '302', 0.5),
   ('20000000-0000-4000-8000-000000000101', '10000000-0000-4000-8000-00000000000b', '1', '101', 1.2);
-INSERT INTO copropiedad.residente (copropiedad_id, unidad_id, usuario_id, tipo, vota) VALUES
-  ('10000000-0000-4000-8000-00000000000a', '20000000-0000-4000-8000-000000000302', '00000000-0000-4000-8000-000000000002', 'propietario', true),
-  ('10000000-0000-4000-8000-00000000000a', '20000000-0000-4000-8000-000000000302', '00000000-0000-4000-8000-000000000003', 'arrendatario', false);
+INSERT INTO copropiedad.residente (copropiedad_id, unidad_id, usuario_id, tipo, vota, desde) VALUES
+  ('10000000-0000-4000-8000-00000000000a', '20000000-0000-4000-8000-000000000302', '00000000-0000-4000-8000-000000000002', 'propietario', true, '2020-01-01'),
+  ('10000000-0000-4000-8000-00000000000a', '20000000-0000-4000-8000-000000000302', '00000000-0000-4000-8000-000000000003', 'arrendatario', false, '2020-01-01');
+INSERT INTO solicitudes.solicitud (copropiedad_id, unidad_id, solicitante_id, requiere_propietario, radicado, tipo, estado, fecha, descripcion) VALUES
+  ('10000000-0000-4000-8000-00000000000a', '20000000-0000-4000-8000-000000000302', '00000000-0000-4000-8000-000000000003', true, 'P-EJEMPLO1', 'mudanza', 'espera_propietario', current_date + 7, 'Mudanza de salida, camión pequeño');

@@ -25,6 +25,11 @@ export class Datos implements OnModuleDestroy {
     return tx.auditoria.createMany({ data: { copropiedadId: c.copropiedadId, usuarioId: c.usuarioId, accion, entidad } });
   }
 
+  /** Outbox: se llama dentro de la transacción del cambio (ADR-012). */
+  publicar(tx: Tx, c: Required<Contexto>, modulo: string, tipo: string, datos: Record<string, string>) {
+    return tx.outbox.createMany({ data: { copropiedadId: c.copropiedadId, modulo, tipo, datos } });
+  }
+
   async onModuleDestroy() {
     await this.prisma.$disconnect();
   }

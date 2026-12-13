@@ -6,12 +6,30 @@ import { CopropiedadRepo } from './copropiedad.repo';
 
 const VEN_TODO: Rol[] = ['admin', 'consejo', 'revisor', 'contador', 'porteria'];
 
+const etiqueta = (u: { torre: string; apto: string }) => `Torre ${u.torre} · ${u.apto}`;
+
+export interface Residencia {
+  unidadId: string;
+  unidad: string;
+  tipo: 'propietario' | 'arrendatario';
+  desde: Date;
+}
+
 @Injectable()
 export class CopropiedadService {
   constructor(
     @Inject(CopropiedadRepo) private readonly repo: CopropiedadRepo,
     @Inject(Identidad) private readonly identidad: Identidad,
   ) {}
+
+  /** Unidades donde el usuario reside hoy en la copropiedad activa. */
+  async residencias(a: Peticion): Promise<Residencia[]> {
+    return (await this.repo.residencias(a)).map((r) => ({ unidadId: r.unidadId, unidad: etiqueta(r.unidad), tipo: r.tipo as Residencia['tipo'], desde: r.desde }));
+  }
+
+  async etiquetas(a: Peticion, ids: string[]): Promise<Map<string, string>> {
+    return new Map((await this.repo.porIds(a, ids)).map((u) => [u.id, etiqueta(u)]));
+  }
 
   async mias(usuarioId: string): Promise<MiCopropiedad[]> {
     const roles = new Map<string, Rol[]>();

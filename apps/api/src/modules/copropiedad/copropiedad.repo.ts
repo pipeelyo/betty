@@ -23,6 +23,17 @@ export class CopropiedadRepo {
     );
   }
 
+  residencias(a: Peticion) {
+    const hoy = new Date(new Date().toISOString().slice(0, 10));
+    return this.datos.en(a, (tx) =>
+      tx.residente.findMany({ where: { usuarioId: a.usuarioId, OR: [{ hasta: null }, { hasta: { gte: hoy } }] }, include: { unidad: true } }),
+    );
+  }
+
+  porIds(a: Peticion, ids: string[]) {
+    return this.datos.en(a, (tx) => tx.unidad.findMany({ where: { id: { in: ids } } }));
+  }
+
   crear(a: Peticion, datos: CrearUnidad) {
     return this.datos.en(a, async (tx) => {
       const unidad = await tx.unidad.create({ data: { ...datos, copropiedadId: a.copropiedadId } });
