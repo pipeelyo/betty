@@ -26,6 +26,13 @@ export class Identidad {
     return (await this.membresiasVigentes(usuarioId)).filter((m) => m.copropiedadId === copropiedadId).map((m) => m.rol);
   }
 
+  /** La persona con ese correo, solo si pertenece a la copropiedad. */
+  async miembro(email: string, copropiedadId: string): Promise<{ id: string; nombre: string } | null> {
+    const u = await this.repo.usuarioPorEmail(email);
+    if (!u?.activo || !(await this.rolesEn(u.id, copropiedadId)).length) return null;
+    return { id: u.id, nombre: u.nombre };
+  }
+
   async perfil(usuarioId: string): Promise<Perfil | null> {
     const u = await this.repo.usuario(usuarioId);
     if (!u) return null;

@@ -6,7 +6,7 @@ generator client {
 datasource db {
   provider = "postgresql"
   url      = env("DATABASE_URL")
-  schemas  = ["identidad", "copropiedad", "solicitudes", "finanzas", "documentos", "plataforma"]
+  schemas  = ["identidad", "copropiedad", "solicitudes", "finanzas", "documentos", "comunicaciones", "gobierno", "plataforma"]
 }
 
 model Usuario {
@@ -38,6 +38,7 @@ model Copropiedad {
   nombre String
   nit    String @unique
   color  String @default("#0f766e")
+  reglas Json   @default("{}")
 
   @@map("copropiedad")
   @@schema("copropiedad")
@@ -63,6 +64,7 @@ model Residente {
   unidadId      String    @map("unidad_id") @db.Uuid
   usuarioId     String    @map("usuario_id") @db.Uuid
   tipo          String
+  vota          Boolean   @default(false)
   hasta         DateTime? @db.Date
   desde         DateTime  @default(now()) @db.Date
   unidad        Unidad    @relation(fields: [unidadId], references: [id])
@@ -182,4 +184,112 @@ model Documento {
 
   @@map("documento")
   @@schema("documentos")
+}
+
+model Comunicado {
+  id String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  copropiedadId String   @map("copropiedad_id") @db.Uuid
+  autorId String @map("autor_id") @db.Uuid
+  titulo String
+  cuerpo String
+  segmento String
+  torre String?
+  creado DateTime @default(now()) @db.Timestamptz
+  envios Envio[]
+
+  @@map("comunicado")
+  @@schema("comunicaciones")
+}
+
+model Envio {
+  id String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  copropiedadId String   @map("copropiedad_id") @db.Uuid
+  comunicadoId String @map("comunicado_id") @db.Uuid
+  usuarioId String @map("usuario_id") @db.Uuid
+  canal String @default("app")
+  comunicado Comunicado @relation(fields: [comunicadoId], references: [id])
+
+  @@unique([comunicadoId, usuarioId, canal])
+  @@map("envio")
+  @@schema("comunicaciones")
+}
+
+model Asamblea {
+  id String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  copropiedadId String   @map("copropiedad_id") @db.Uuid
+  tipo String
+  titulo String
+  fecha DateTime @db.Date
+  lugar String
+  ordenDia String @map("orden_dia")
+  estado String @default("borrador")
+  coeficienteTotal Decimal? @map("coeficiente_total") @db.Decimal(12, 4)
+  quorumMinimo Decimal? @map("quorum_minimo") @db.Decimal(5, 4)
+  calificada Decimal? @db.Decimal(5, 4)
+  creado DateTime @default(now()) @db.Timestamptz
+
+  @@map("asamblea")
+  @@schema("gobierno")
+}
+
+model Poder {
+  id String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  copropiedadId String   @map("copropiedad_id") @db.Uuid
+  asambleaId String @map("asamblea_id") @db.Uuid
+  unidadId String @map("unidad_id") @db.Uuid
+  apoderadoId String @map("apoderado_id") @db.Uuid
+  apoderadoNombre String @map("apoderado_nombre")
+  otorgadoPor String @map("otorgado_por") @db.Uuid
+  creado DateTime @default(now()) @db.Timestamptz
+
+  @@unique([asambleaId, unidadId])
+  @@map("poder")
+  @@schema("gobierno")
+}
+
+model Asistencia {
+  id String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  copropiedadId String   @map("copropiedad_id") @db.Uuid
+  asambleaId String @map("asamblea_id") @db.Uuid
+  unidadId String @map("unidad_id") @db.Uuid
+  coeficiente Decimal @db.Decimal(7, 4)
+  forma String
+  registradaPor String @map("registrada_por") @db.Uuid
+  creado DateTime @default(now()) @db.Timestamptz
+
+  @@unique([asambleaId, unidadId])
+  @@map("asistencia")
+  @@schema("gobierno")
+}
+
+model Votacion {
+  id String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  copropiedadId String   @map("copropiedad_id") @db.Uuid
+  asambleaId String @map("asamblea_id") @db.Uuid
+  pregunta String
+  opciones String[]
+  mayoria String
+  estado String @default("abierta")
+  basePresente Decimal? @map("base_presente") @db.Decimal(12, 4)
+  creado DateTime @default(now()) @db.Timestamptz
+  votos Voto[]
+
+  @@map("votacion")
+  @@schema("gobierno")
+}
+
+model Voto {
+  id String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  copropiedadId String   @map("copropiedad_id") @db.Uuid
+  votacionId String @map("votacion_id") @db.Uuid
+  unidadId String @map("unidad_id") @db.Uuid
+  opcion Int
+  coeficiente Decimal @db.Decimal(7, 4)
+  usuarioId String @map("usuario_id") @db.Uuid
+  creado DateTime @default(now()) @db.Timestamptz
+  votacion Votacion @relation(fields: [votacionId], references: [id])
+
+  @@unique([votacionId, unidadId])
+  @@map("voto")
+  @@schema("gobierno")
 }

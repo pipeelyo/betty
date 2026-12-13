@@ -34,6 +34,16 @@ export class CopropiedadRepo {
     return this.datos.en(a, (tx) => tx.unidad.findMany({ where: ids ? { id: { in: ids } } : {}, orderBy: [{ torre: 'asc' }, { apto: 'asc' }] }));
   }
 
+  /** Quiénes residen hoy, con la torre de su unidad. */
+  residentes(a: Peticion) {
+    const hoy = new Date(diaColombia());
+    return this.datos.en(a, (tx) => tx.residente.findMany({ where: { OR: [{ hasta: null }, { hasta: { gte: hoy } }] }, include: { unidad: true } }));
+  }
+
+  reglas(a: Peticion) {
+    return this.datos.en(a, (tx) => tx.copropiedad.findUnique({ where: { id: a.copropiedadId }, select: { reglas: true } }));
+  }
+
   permitirPagoArrendatario(a: Peticion, unidadId: string, permite: boolean) {
     return this.datos.en(a, async (tx) => {
       await tx.unidad.update({ where: { id: unidadId }, data: { arrendatarioPaga: permite } });

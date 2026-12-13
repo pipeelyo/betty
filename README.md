@@ -13,7 +13,7 @@ pnpm dev
 - Web: http://localhost:5173
 - API: http://localhost:3001/v1 · Swagger: http://localhost:3001/api/docs
 - El primer arranque crea `apps/api/.env`. La contraseña de los usuarios de ejemplo es `DEV_PASSWORD`.
-- Usuarios: `admin@demo.betty` (dos copropiedades), `maria@demo.betty` (propietaria), `camilo@demo.betty` (arrendatario), `porteria@demo.betty`.
+- Usuarios: `admin@demo.betty` (dos copropiedades), `maria@demo.betty` (propietaria), `camilo@demo.betty` (arrendatario), `pedro@demo.betty` (segundo propietario), `porteria@demo.betty`.
 - La base es PGlite en memoria: se reinicia con los datos de ejemplo en cada arranque.
 
 ```bash
@@ -29,8 +29,10 @@ pnpm test
 | `apps/api/src/modules/solicitudes` | Simple: permisos; los estados están en `domain/estados.ts` |
 | `apps/api/src/modules/finanzas` | Hexagonal: libro de movimientos, imputación, recibos |
 | `apps/api/src/modules/documentos` | Simple: certificados y verificación pública |
+| `apps/api/src/modules/comunicaciones` | Hexagonal: comunicados por grupo |
+| `apps/api/src/modules/gobierno` | Hexagonal: asambleas, poderes, quórum, votaciones y acta |
 | `apps/api/prisma` | Migraciones SQL (fuente de verdad), esquema de Prisma y datos de ejemplo |
-| `apps/web` | React: ingreso, copropiedad activa, unidades, permisos, certificados, cartera |
+| `apps/web` | React: ingreso, copropiedad activa, unidades, permisos, certificados, cartera, comunicados, asambleas |
 | `packages/contracts` | Esquemas Zod compartidos; de ellos sale el OpenAPI |
 
 **Agregar un módulo:** carpeta en `modules/` con `index.ts`, su esquema y políticas RLS en una migración nueva, e importarlo en `app.module.ts`. `test/fronteras.test.ts` impide saltarse las fronteras.
@@ -43,9 +45,13 @@ pnpm test
 El RLS aísla copropiedades, no propietarios: que cada uno vea solo sus unidades lo aplica la API.
 
 ## Estado
-Fases 1 a 3: permisos, certificados y cartera.
+Fases 1 a 4: permisos, certificados, cartera, comunicados y asambleas.
 
 Límites conocidos de la fase 3: pagos simulados; sin intereses automáticos, saldo a favor, reversos, presupuesto ni conciliación bancaria; el certificado se consulta e imprime desde la web (sin PDF ni plantillas).
+
+Límites conocidos de la fase 4: los comunicados solo se ven en la app (sin correo) y lo leído se recuerda por navegador; las asambleas no tienen segunda convocatoria, el apoderado debe ser usuario de la copropiedad y el acta se imprime desde la web con la asistencia y los totales, sin pasar por `documentos`.
+
+Reglas de asamblea por defecto (se cambian en `copropiedad.reglas`; **confirmarlas con un abogado**): quórum de más del 50 % de los coeficientes y al menos dos unidades; mayoría simple sobre lo presente y calificada del 70 % del total; máximo 2 poderes por apoderado; la ordinaria se convoca con 15 días.
 
 Pendiente: ingreso de Supabase en la web, migraciones contra Supabase, PWA, shadcn/ui, Playwright y los demás módulos.
 

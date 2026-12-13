@@ -1,3 +1,4 @@
+import { quorum, resultado } from '../src/modules/gobierno/domain/asamblea';
 import { describe, expect, it } from 'vitest';
 import { Decidir } from '@betty/contracts';
 import { imputar } from '../src/modules/finanzas/domain/imputacion';
@@ -55,5 +56,22 @@ describe('imputación de pagos', () => {
     expect(imputar(70, conAbono, previas)).toEqual([{ cargoId: 'a', valor: 50 }, { cargoId: 'b', valor: 20 }]);
     expect(() => imputar(151, conAbono, previas)).toThrow('supera');
     expect(() => imputar(1, [], [])).toThrow('No hay saldo');
+  });
+});
+
+describe('quórum y mayorías', () => {
+  const total = { presente: 0.8, total: 1, calificada: 0.7 };
+  const votos = [{ opcion: 0, coeficiente: 0.45 }, { opcion: 1, coeficiente: 0.35 }];
+
+  it('el quórum exige más de la mitad y al menos dos unidades', () => {
+    expect(quorum([0.25, 0.25], 1, 0.5).hay).toBe(false);
+    expect(quorum([0.25, 0.2501], 1, 0.5).hay).toBe(true);
+    expect(quorum([0.9], 1, 0.5).hay).toBe(false);
+  });
+
+  it('simple cuenta sobre lo presente; calificada sobre el total', () => {
+    expect(resultado(['Sí', 'No'], votos, { ...total, mayoria: 'simple' }).ganadora).toBe('Sí');
+    expect(resultado(['Sí', 'No'], votos, { ...total, mayoria: 'calificada' }).ganadora).toBeNull();
+    expect(resultado(['Sí', 'No'], [{ opcion: 0, coeficiente: 0.7 }], { ...total, mayoria: 'calificada' }).ganadora).toBe('Sí');
   });
 });

@@ -14,6 +14,7 @@ export interface Residencia {
   tipo: 'propietario' | 'arrendatario';
   desde: Date;
   arrendatarioPaga: boolean;
+  vota: boolean;
 }
 
 @Injectable()
@@ -25,12 +26,21 @@ export class CopropiedadService {
 
   /** Unidades donde el usuario reside hoy en la copropiedad activa. */
   async residencias(a: Peticion): Promise<Residencia[]> {
-    return (await this.repo.residencias(a)).map((r) => ({ unidadId: r.unidadId, unidad: etiqueta(r.unidad), tipo: r.tipo as Residencia['tipo'], desde: r.desde, arrendatarioPaga: r.unidad.arrendatarioPaga }));
+    return (await this.repo.residencias(a)).map((r) => ({ unidadId: r.unidadId, unidad: etiqueta(r.unidad), tipo: r.tipo as Residencia['tipo'], desde: r.desde, arrendatarioPaga: r.unidad.arrendatarioPaga, vota: r.vota }));
   }
 
   /** Sin `ids`, todas las unidades de la copropiedad. */
   async fichas(a: Pick<Peticion, 'usuarioId' | 'copropiedadId'>, ids?: string[]) {
-    return (await this.repo.porIds(a, ids)).map((u) => ({ id: u.id, unidad: etiqueta(u), arrendatarioPaga: u.arrendatarioPaga }));
+    return (await this.repo.porIds(a, ids)).map((u) => ({ id: u.id, unidad: etiqueta(u), arrendatarioPaga: u.arrendatarioPaga, coeficiente: Number(u.coeficiente) }));
+  }
+
+  async residentes(a: Peticion) {
+    return (await this.repo.residentes(a)).map((r) => ({ usuarioId: r.usuarioId, tipo: r.tipo as Residencia['tipo'], torre: r.unidad.torre }));
+  }
+
+  /** Parámetros del reglamento de la copropiedad; lo que no esté configurado lo pone cada módulo. */
+  async reglas(a: Peticion): Promise<Record<string, unknown>> {
+    return ((await this.repo.reglas(a))?.reglas ?? {}) as Record<string, unknown>;
   }
 
   async permitirPagoArrendatario(a: Peticion, unidadId: string, permite: boolean) {

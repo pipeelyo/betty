@@ -118,3 +118,88 @@ export type Verificacion = z.infer<typeof Verificacion>;
 
 /** El día (AAAA-MM-DD) de un instante en Colombia: a las 7 p. m. en Bogotá ya es mañana en UTC. */
 export const diaColombia = (instante: Date = new Date()) => instante.toLocaleDateString('en-CA', { timeZone: 'America/Bogota' });
+
+// ---- comunicados ----
+export const SEGMENTOS = ['todos', 'propietarios', 'arrendatarios', 'torre'] as const;
+export const CrearComunicado = z
+  .object({ titulo: z.string().trim().min(1).max(120), cuerpo: z.string().trim().min(1).max(4000), segmento: z.enum(SEGMENTOS), torre: z.string().trim().min(1).max(20).optional() })
+  .refine((c) => c.segmento !== 'torre' || !!c.torre, { message: 'Elige la torre', path: ['torre'] });
+export type CrearComunicado = z.infer<typeof CrearComunicado>;
+export const Comunicado = z.object({
+  id: z.uuid(),
+  titulo: z.string(),
+  cuerpo: z.string(),
+  segmento: z.enum(SEGMENTOS),
+  torre: z.string().optional(),
+  fecha: z.iso.date(),
+  destinatarios: z.number().int().optional(), // solo administración
+});
+export type Comunicado = z.infer<typeof Comunicado>;
+
+// ---- asambleas (ADR-016) ----
+export const TIPOS_ASAMBLEA = ['ordinaria', 'extraordinaria'] as const;
+export const ESTADOS_ASAMBLEA = ['borrador', 'convocada', 'abierta', 'cerrada'] as const;
+export const MAYORIAS = ['simple', 'calificada'] as const;
+export const CrearAsamblea = z.object({
+  tipo: z.enum(TIPOS_ASAMBLEA),
+  titulo: z.string().trim().min(1).max(120),
+  fecha: z.iso.date(),
+  lugar: z.string().trim().min(1).max(200), // sitio o enlace de la reunión
+  ordenDia: z.string().trim().min(1).max(4000),
+});
+export type CrearAsamblea = z.infer<typeof CrearAsamblea>;
+export const OtorgarPoder = z.object({ unidadId: z.uuid(), email: z.email() });
+export type OtorgarPoder = z.infer<typeof OtorgarPoder>;
+export const RegistrarAsistencia = z.object({ unidadId: z.uuid() });
+export type RegistrarAsistencia = z.infer<typeof RegistrarAsistencia>;
+export const CrearVotacion = z.object({
+  pregunta: z.string().trim().min(1).max(300),
+  opciones: z
+    .array(z.string().trim().min(1).max(80))
+    .min(2)
+    .max(10)
+    .refine((o) => new Set(o).size === o.length, 'Hay opciones repetidas'),
+  mayoria: z.enum(MAYORIAS),
+});
+export type CrearVotacion = z.infer<typeof CrearVotacion>;
+export const Votar = z.object({ unidadId: z.uuid(), opcion: z.number().int().min(0).max(9) });
+export type Votar = z.infer<typeof Votar>;
+
+export const Asamblea = z.object({
+  id: z.uuid(),
+  tipo: z.enum(TIPOS_ASAMBLEA),
+  titulo: z.string(),
+  fecha: z.iso.date(),
+  lugar: z.string(),
+  estado: z.enum(ESTADOS_ASAMBLEA),
+});
+export type Asamblea = z.infer<typeof Asamblea>;
+export const AsambleaDetalle = Asamblea.extend({
+  ordenDia: z.string(),
+  // porcentaje y minimo van de 0 a 100.
+  quorum: z.object({ porcentaje: z.number(), minimo: z.number(), unidades: z.number().int(), hay: z.boolean() }),
+  unidades: z.array(
+    z.object({
+      unidadId: z.uuid(),
+      unidad: z.string(),
+      asistencia: z.enum(['presente', 'poder']).optional(),
+      apoderado: z.string().optional(),
+      puedeRegistrar: z.boolean(),
+      puedeDarPoder: z.boolean(),
+      puedeRevocar: z.boolean(),
+    }),
+  ),
+  votaciones: z.array(
+    z.object({
+      id: z.uuid(),
+      pregunta: z.string(),
+      opciones: z.array(z.string()),
+      mayoria: z.enum(MAYORIAS),
+      estado: z.enum(['abierta', 'cerrada']),
+      // Porcentaje por opción: de los coeficientes presentes (simple) o del total (calificada).
+      resultado: z.object({ porcentajes: z.array(z.number()), votos: z.number().int(), ganadora: z.string().nullable() }).optional(),
+      porVotar: z.array(z.object({ unidadId: z.uuid(), unidad: z.string() })),
+    }),
+  ),
+});
+export type AsambleaDetalle = z.infer<typeof AsambleaDetalle>;
