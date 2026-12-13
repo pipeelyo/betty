@@ -16,7 +16,7 @@ export class ErrorApi extends Error {
   }
 }
 
-export async function api<T>(ruta: string, { copropiedad, cuerpo, metodo }: { copropiedad?: string; cuerpo?: unknown; metodo?: 'PUT' } = {}): Promise<T> {
+export async function api<T>(ruta: string, { copropiedad, cuerpo, metodo }: { copropiedad?: string; cuerpo?: unknown; metodo?: 'PUT' | 'DELETE' } = {}): Promise<T> {
   const token = sesion.token();
   const r = await fetch(`/v1${ruta}`, {
     method: metodo ?? (cuerpo ? 'POST' : 'GET'),

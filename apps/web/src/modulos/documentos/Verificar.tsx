@@ -2,6 +2,7 @@ import type { Verificacion } from '@betty/contracts';
 import { useQuery } from '@tanstack/react-query';
 import { useParams } from 'react-router';
 import { api } from '../../api/cliente';
+import { ErrorAmistoso } from '../../ui/ErrorAmistoso';
 import { Esqueleto } from '../../ui/Esqueleto';
 import { TIPOS } from '../solicitudes/Tarjeta';
 
@@ -12,7 +13,7 @@ export function Verificar() {
   return (
     <main className="mx-auto mt-10 max-w-md space-y-4 px-4">
       {v.isLoading && <Esqueleto filas={1} />}
-      {v.error && <p role="alert" className="tarjeta text-red-700">{v.error.message}</p>}
+      {v.error && !v.data && <ErrorAmistoso titulo="No pudimos verificar el certificado" error={v.error} reintentar={v.refetch} />}
       {v.data && (
         <article className="tarjeta space-y-2">
           <p className="font-semibold text-green-800">Certificado válido</p>

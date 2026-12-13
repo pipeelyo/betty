@@ -1,6 +1,7 @@
 import type { MiCopropiedad, Unidad } from '@betty/contracts';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../../api/cliente';
+import { ErrorAmistoso, SinDatos } from '../../ui/ErrorAmistoso';
 import { Boton } from '../../ui/Boton';
 import { Esqueleto } from '../../ui/Esqueleto';
 
@@ -22,8 +23,8 @@ export function Unidades({ copropiedad }: { copropiedad: MiCopropiedad }) {
     <section className="space-y-4">
       <h2 className="text-xl font-semibold">Unidades</h2>
       {unidades.isLoading && <Esqueleto rejilla />}
-      {unidades.error && <p role="alert">{unidades.error.message}</p>}
-      {unidades.data?.length === 0 && <p>No hay unidades.</p>}
+      {unidades.error && !unidades.data && <ErrorAmistoso error={unidades.error} reintentar={unidades.refetch} />}
+      {unidades.data?.length === 0 && <SinDatos que="unidades" texto="Todavía no hay unidades registradas en esta copropiedad." reintentar={unidades.refetch} />}
       <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {unidades.data?.map((u) => (
           <li key={u.id} className="tarjeta">

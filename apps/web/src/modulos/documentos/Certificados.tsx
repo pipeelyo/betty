@@ -2,6 +2,7 @@ import { TIPOS_CERTIFICADO, type Certificado, type MiCopropiedad, type UnidadPro
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router';
 import { api, pesos } from '../../api/cliente';
+import { ErrorAmistoso, SinDatos } from '../../ui/ErrorAmistoso';
 import { Boton } from '../../ui/Boton';
 import { Esqueleto } from '../../ui/Esqueleto';
 import { Tarjeta, TIPOS } from '../solicitudes/Tarjeta';
@@ -49,8 +50,8 @@ export function Certificados({ copropiedad }: { copropiedad: MiCopropiedad }) {
         </form>
       )}
       {lista.isLoading && <Esqueleto />}
-      {lista.error && <p role="alert">{lista.error.message}</p>}
-      {lista.data?.length === 0 && <p>No hay certificados.</p>}
+      {lista.error && !lista.data && <ErrorAmistoso error={lista.error} reintentar={lista.refetch} />}
+      {lista.data?.length === 0 && <SinDatos que="certificados" texto="Todavía no hay certificados solicitados." reintentar={lista.refetch} />}
       <ul className="space-y-3">
         {lista.data?.map((c) => (
           <Tarjeta key={c.id} solicitud={c} copropiedadId={id} titulo={TIPOS[c.tipo]} detalle={`Pedido para ${c.unidad}`}>

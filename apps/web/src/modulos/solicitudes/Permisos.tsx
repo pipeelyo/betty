@@ -1,6 +1,7 @@
 import { TIPOS_PERMISO, type MiCopropiedad, type Solicitud, type UnidadPropia } from '@betty/contracts';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../../api/cliente';
+import { ErrorAmistoso, SinDatos } from '../../ui/ErrorAmistoso';
 import { Boton } from '../../ui/Boton';
 import { Esqueleto } from '../../ui/Esqueleto';
 import { Tarjeta, TIPOS } from './Tarjeta';
@@ -56,8 +57,8 @@ export function Permisos({ copropiedad }: { copropiedad: MiCopropiedad }) {
         </form>
       )}
       {lista.isLoading && <Esqueleto />}
-      {lista.error && <p role="alert">{lista.error.message}</p>}
-      {lista.data?.length === 0 && <p>No hay solicitudes.</p>}
+      {lista.error && !lista.data && <ErrorAmistoso error={lista.error} reintentar={lista.refetch} />}
+      {lista.data?.length === 0 && <SinDatos que="solicitudes" texto={pide ? 'Aún no has pedido ningún permiso.' : 'No hay permisos esperando revisión.'} reintentar={lista.refetch} />}
       <ul className="space-y-3">
         {lista.data?.map((s) => (
           <Tarjeta key={s.id} solicitud={s} copropiedadId={id} titulo={TIPOS[s.tipo]} detalle={`Para el ${s.fecha}${s.descripcion ? ` · ${s.descripcion}` : ''}`} />

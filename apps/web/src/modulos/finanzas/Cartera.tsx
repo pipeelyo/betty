@@ -2,6 +2,7 @@ import type { CuentaUnidad, MiCopropiedad, Movimiento, PagoRegistrado } from '@b
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { api, pesos } from '../../api/cliente';
+import { ErrorAmistoso, SinDatos } from '../../ui/ErrorAmistoso';
 import { Boton } from '../../ui/Boton';
 import { Esqueleto } from '../../ui/Esqueleto';
 
@@ -54,8 +55,8 @@ export function Cartera({ copropiedad }: { copropiedad: MiCopropiedad }) {
         </form>
       )}
       {cuentas.isLoading && <Esqueleto />}
-      {cuentas.error && <p role="alert">{cuentas.error.message}</p>}
-      {cuentas.data?.length === 0 && <p>No tienes cuentas visibles. Si arriendas, pide a tu propietario que habilite el pago.</p>}
+      {cuentas.error && !cuentas.data && <ErrorAmistoso error={cuentas.error} reintentar={cuentas.refetch} />}
+      {cuentas.data?.length === 0 && <SinDatos que="cuentas para ti" texto="No tienes cuentas visibles. Si arriendas, pide a tu propietario que habilite el pago." reintentar={cuentas.refetch} />}
       <ul className="space-y-3">
         {cuentas.data?.map((c) => (
           <Cuenta key={c.unidadId} cuenta={c} copropiedadId={id} admin={admin} />

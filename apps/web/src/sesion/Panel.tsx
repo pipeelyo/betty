@@ -3,23 +3,33 @@ import { useQuery } from '@tanstack/react-query';
 import { useEffect } from 'react';
 import { Navigate, Route, Routes, useParams } from 'react-router';
 import { api, ErrorApi } from '../api/cliente';
+import { Barrera, ErrorAmistoso } from '../ui/ErrorAmistoso';
 import { EsqueletoPagina } from '../ui/Esqueleto';
 import { Certificados } from '../modulos/documentos/Certificados';
 import { Cartera } from '../modulos/finanzas/Cartera';
 import { Permisos } from '../modulos/solicitudes/Permisos';
+import { Comunicados } from '../modulos/comunicaciones/Comunicados';
 import { Unidades } from '../modulos/copropiedad/Unidades';
+import { Asambleas } from '../modulos/gobierno/Asambleas';
 import { Menu, type Seccion } from './Menu';
 
 export function Panel({ alSalir }: { alSalir: () => void }) {
-  const perfil = useQuery({ queryKey: ['me'], queryFn: () => api<Perfil>('/me') });
-  const mias = useQuery({ queryKey: ['copropiedades'], queryFn: () => api<MiCopropiedad[]>('/copropiedades') });
+  // Si la API se estaba reiniciando, la pantalla de error se recupera sola.
+  const alFallar = (q: { state: { status: string } }) => (q.state.status === 'error' ? 5000 : false);
+  const perfil = useQuery({ queryKey: ['me'], queryFn: () => api<Perfil>('/me'), refetchInterval: alFallar });
+  const mias = useQuery({ queryKey: ['copropiedades'], queryFn: () => api<MiCopropiedad[]>('/copropiedades'), refetchInterval: alFallar });
   const error = perfil.error ?? mias.error;
   const vencida = error instanceof ErrorApi && error.estado === 401;
   useEffect(() => {
     if (vencida) alSalir();
   }, [vencida, alSalir]);
 
-  if (error) return <p role="alert" className="p-4">{error.message}</p>;
+  if (error && !(perfil.data && mias.data))
+    return (
+      <main className="grid min-h-screen place-items-center p-4">
+        <ErrorAmistoso error={error} reintentar={() => Promise.all([perfil.refetch(), mias.refetch()])} />
+      </main>
+    );
   if (!perfil.data || !mias.data) return <EsqueletoPagina />;
   if (!mias.data.length) return <p className="p-4">Tu usuario no tiene copropiedades asignadas.</p>;
 
@@ -41,16 +51,20 @@ function Activa({ perfil, mias, alSalir }: { perfil: Perfil; mias: MiCopropiedad
   // La API decide el acceso; esto solo oculta lo que respondería 403.
   const ve: Record<Seccion, boolean> = {
     unidades: activa.roles.some((r) => r !== 'comite'),
+    comunicados: activa.roles.some((r) => r !== 'comite'),
+    asambleas: tiene('admin', 'consejo', 'revisor', 'contador', 'propietario', 'arrendatario'),
     permisos: tiene('admin', 'consejo', 'propietario', 'arrendatario', 'porteria'),
     certificados: tiene('admin', 'revisor', 'propietario', 'arrendatario'),
     cartera: tiene('admin', 'consejo', 'revisor', 'contador', 'propietario', 'arrendatario'),
   };
   const secciones = (Object.keys(ve) as Seccion[]).filter((s) => ve[s]);
   const actual = secciones.find((s) => s === seccion) ?? 'unidades';
-  const Pantalla = { unidades: Unidades, permisos: Permisos, certificados: Certificados, cartera: Cartera }[actual];
+  const Pantalla = { unidades: Unidades, comunicados: Comunicados, asambleas: Asambleas, permisos: Permisos, certificados: Certificados, cartera: Cartera }[actual];
   return (
     <Menu perfil={perfil} mias={mias} activa={activa} secciones={secciones} actual={actual} alSalir={alSalir}>
-      <Pantalla key={activa.id} copropiedad={activa} />
+      <Barrera key={`${activa.id}/${actual}`}>
+        <Pantalla key={activa.id} copropiedad={activa} />
+      </Barrera>
     </Menu>
   );
 }
