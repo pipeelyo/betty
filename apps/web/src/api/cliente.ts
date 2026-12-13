@@ -16,10 +16,10 @@ export class ErrorApi extends Error {
   }
 }
 
-export async function api<T>(ruta: string, { copropiedad, cuerpo }: { copropiedad?: string; cuerpo?: unknown } = {}): Promise<T> {
+export async function api<T>(ruta: string, { copropiedad, cuerpo, metodo }: { copropiedad?: string; cuerpo?: unknown; metodo?: 'PUT' } = {}): Promise<T> {
   const token = sesion.token();
   const r = await fetch(`/v1${ruta}`, {
-    method: cuerpo ? 'POST' : 'GET',
+    method: metodo ?? (cuerpo ? 'POST' : 'GET'),
     headers: {
       ...(cuerpo ? { 'Content-Type': 'application/json' } : {}),
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
@@ -31,3 +31,5 @@ export async function api<T>(ruta: string, { copropiedad, cuerpo }: { copropieda
   if (!r.ok) throw new ErrorApi(r.status, datos?.message ?? (r.status === 400 ? 'Revisa los datos' : 'No se pudo completar'));
   return datos as T;
 }
+
+export const pesos = (n: number) => new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 }).format(n);

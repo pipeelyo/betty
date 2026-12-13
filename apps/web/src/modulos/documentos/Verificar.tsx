@@ -1,0 +1,32 @@
+import type { Verificacion } from '@betty/contracts';
+import { useQuery } from '@tanstack/react-query';
+import { useParams } from 'react-router';
+import { api } from '../../api/cliente';
+import { TIPOS } from '../solicitudes/Tarjeta';
+
+/** Pública: la abre cualquier tercero con el código. */
+export function Verificar() {
+  const { codigo = '' } = useParams();
+  const v = useQuery({ queryKey: ['verificar', codigo], queryFn: () => api<Verificacion>(`/verificar/${encodeURIComponent(codigo)}`) });
+  return (
+    <main className="mx-auto mt-10 max-w-md space-y-4 px-4">
+      {v.isLoading && <p>Verificando…</p>}
+      {v.error && <p role="alert" className="tarjeta text-red-700">{v.error.message}</p>}
+      {v.data && (
+        <article className="tarjeta space-y-2">
+          <p className="font-semibold text-green-800">Certificado válido</p>
+          <h1 className="text-2xl font-bold">{TIPOS[`certificado_${v.data.tipo}`]}</h1>
+          <p>
+            {v.data.copropiedad} · {v.data.unidad}
+          </p>
+          <p className="text-sm text-slate-600">
+            Emitido el {v.data.emitido} · código <span className="font-mono">{codigo.toUpperCase()}</span>
+          </p>
+          <button className="boton print:hidden" onClick={() => window.print()}>
+            Imprimir
+          </button>
+        </article>
+      )}
+    </main>
+  );
+}

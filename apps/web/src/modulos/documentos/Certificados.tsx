@@ -1,0 +1,73 @@
+import { TIPOS_CERTIFICADO, type Certificado, type MiCopropiedad, type UnidadPropia } from '@betty/contracts';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Link } from 'react-router';
+import { api, pesos } from '../../api/cliente';
+import { Tarjeta, TIPOS } from '../solicitudes/Tarjeta';
+
+export function Certificados({ copropiedad }: { copropiedad: MiCopropiedad }) {
+  const cache = useQueryClient();
+  const id = copropiedad.id;
+  const pide = copropiedad.roles.some((r) => r === 'propietario' || r === 'arrendatario');
+  const lista = useQuery({ queryKey: ['certificados', id], queryFn: () => api<Certificado[]>('/certificados', { copropiedad: id }) });
+  const unidades = useQuery({ queryKey: ['mis-unidades', id], queryFn: () => api<UnidadPropia[]>('/solicitudes/unidades', { copropiedad: id }), enabled: pide });
+  const pedir = useMutation({
+    mutationFn: (d: FormData) => api('/certificados', { copropiedad: id, cuerpo: Object.fromEntries(d) }),
+    onSuccess: () => cache.invalidateQueries({ queryKey: ['certificados', id] }),
+  });
+
+  return (
+    <section className="space-y-4">
+      <h2 className="text-xl font-semibold">Certificados</h2>
+      {pide && !!unidades.data?.length && (
+        <form className="tarjeta grid gap-3 sm:grid-cols-3" action={(d) => pedir.mutate(d)}>
+          <label>
+            Unidad
+            <select className="campo" name="unidadId">
+              {unidades.data.map((u) => (
+                <option key={u.unidadId} value={u.unidadId}>
+                  {u.unidad}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            Certificado
+            <select className="campo" name="tipo">
+              {TIPOS_CERTIFICADO.map((t) => (
+                <option key={t} value={t}>
+                  {TIPOS[`certificado_${t}`]}
+                </option>
+              ))}
+            </select>
+          </label>
+          <button className="boton self-end" disabled={pedir.isPending}>
+            Solicitar
+          </button>
+          {pedir.error && (
+            <p role="alert" className="text-sm text-red-700 sm:col-span-3">
+              {pedir.error.message}
+            </p>
+          )}
+        </form>
+      )}
+      {lista.isLoading && <p>Cargando…</p>}
+      {lista.error && <p role="alert">{lista.error.message}</p>}
+      {lista.data?.length === 0 && <p>No hay certificados.</p>}
+      <ul className="space-y-3">
+        {lista.data?.map((c) => (
+          <Tarjeta key={c.id} solicitud={c} copropiedadId={id} titulo={TIPOS[c.tipo]} detalle={`Pedido para ${c.unidad}`}>
+            {c.codigo && (
+              <p className="text-sm">
+                Emitido el {c.emitido} a nombre de {c.nombre}
+                {c.saldo !== undefined && ` · saldo ${pesos(c.saldo)}`} · código{' '}
+                <Link className="font-mono font-semibold text-teal-700 underline" to={`/verificar/${c.codigo}`} target="_blank">
+                  {c.codigo}
+                </Link>
+              </p>
+            )}
+          </Tarjeta>
+        ))}
+      </ul>
+    </section>
+  );
+}

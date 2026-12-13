@@ -1,15 +1,7 @@
 import { TIPOS_PERMISO, type MiCopropiedad, type Solicitud, type UnidadPropia } from '@betty/contracts';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useState } from 'react';
 import { api } from '../../api/cliente';
-
-const TIPOS = { mudanza: 'Mudanza', obra: 'Obra', mascota: 'Mascota', salon: 'Salón social' } as const;
-const ESTADOS = {
-  espera_propietario: ['Espera al propietario', 'bg-amber-100 text-amber-900'],
-  espera_admin: ['Espera a la administración', 'bg-sky-100 text-sky-900'],
-  aprobado: ['Aprobado', 'bg-green-100 text-green-900'],
-  rechazado: ['Rechazado', 'bg-red-100 text-red-900'],
-} as const;
+import { Tarjeta, TIPOS } from './Tarjeta';
 
 export function Permisos({ copropiedad }: { copropiedad: MiCopropiedad }) {
   const cache = useQueryClient();
@@ -70,55 +62,9 @@ export function Permisos({ copropiedad }: { copropiedad: MiCopropiedad }) {
       {lista.data?.length === 0 && <p>No hay solicitudes.</p>}
       <ul className="space-y-3">
         {lista.data?.map((s) => (
-          <Tarjeta key={s.id} solicitud={s} copropiedadId={id} />
+          <Tarjeta key={s.id} solicitud={s} copropiedadId={id} titulo={TIPOS[s.tipo]} detalle={`Para el ${s.fecha}${s.descripcion ? ` · ${s.descripcion}` : ''}`} />
         ))}
       </ul>
     </section>
-  );
-}
-
-function Tarjeta({ solicitud: s, copropiedadId }: { solicitud: Solicitud; copropiedadId: string }) {
-  const cache = useQueryClient();
-  const [motivo, setMotivo] = useState('');
-  const decidir = useMutation({
-    mutationFn: (aprueba: boolean) => api(`/solicitudes/${s.id}/decision`, { copropiedad: copropiedadId, cuerpo: { aprueba, ...(aprueba ? {} : { motivo }) } }),
-    onSettled: () => cache.invalidateQueries({ queryKey: ['solicitudes', copropiedadId] }),
-  });
-  const [estado, color] = ESTADOS[s.estado];
-  return (
-    <li className="tarjeta space-y-2">
-      <div className="flex flex-wrap items-center gap-2">
-        <strong>
-          {TIPOS[s.tipo]} · {s.unidad}
-        </strong>
-        <span className={`rounded-full px-2 py-0.5 text-sm ${color}`}>{estado}</span>
-        <span className="ml-auto text-sm text-slate-500">{s.radicado}</span>
-      </div>
-      <p className="text-sm text-slate-600">
-        Para el {s.fecha}
-        {s.descripcion && ` · ${s.descripcion}`}
-      </p>
-      {s.rechazo && (
-        <p className="text-sm text-red-700">
-          Rechazó {s.rechazo.paso === 'admin' ? 'la administración' : 'el propietario'}: {s.rechazo.motivo}
-        </p>
-      )}
-      {s.puedeDecidir && (
-        <div className="flex flex-wrap gap-2">
-          <button className="boton" disabled={decidir.isPending} onClick={() => decidir.mutate(true)}>
-            Aprobar
-          </button>
-          <input className="campo min-w-0 sm:flex-1" aria-label="Motivo del rechazo" placeholder="Motivo del rechazo" maxLength={500} value={motivo} onChange={(e) => setMotivo(e.target.value)} />
-          <button className="rounded-lg border border-red-700 px-4 py-2 text-red-700 disabled:opacity-50" disabled={decidir.isPending || !motivo.trim()} onClick={() => decidir.mutate(false)}>
-            Rechazar
-          </button>
-        </div>
-      )}
-      {decidir.error && (
-        <p role="alert" className="text-sm text-red-700">
-          {decidir.error.message}
-        </p>
-      )}
-    </li>
   );
 }

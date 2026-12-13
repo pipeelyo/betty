@@ -27,8 +27,10 @@ pnpm test
 | `apps/api/src/modules/identidad` | Hexagonal: usuarios, membresías, ingreso |
 | `apps/api/src/modules/copropiedad` | Simple: copropiedades y unidades |
 | `apps/api/src/modules/solicitudes` | Simple: permisos; los estados están en `domain/estados.ts` |
+| `apps/api/src/modules/finanzas` | Hexagonal: libro de movimientos, imputación, recibos |
+| `apps/api/src/modules/documentos` | Simple: certificados y verificación pública |
 | `apps/api/prisma` | Migraciones SQL (fuente de verdad), esquema de Prisma y datos de ejemplo |
-| `apps/web` | React: ingreso, copropiedad activa, unidades, permisos |
+| `apps/web` | React: ingreso, copropiedad activa, unidades, permisos, certificados, cartera |
 | `packages/contracts` | Esquemas Zod compartidos; de ellos sale el OpenAPI |
 
 **Agregar un módulo:** carpeta en `modules/` con `index.ts`, su esquema y políticas RLS en una migración nueva, e importarlo en `app.module.ts`. `test/fronteras.test.ts` impide saltarse las fronteras.
@@ -36,12 +38,16 @@ pnpm test
 ## Seguridad: qué protege cada capa
 1. **Guardia:** token → membresía vigente en `X-Copropiedad` → rol. Una ruta sin `@Roles` queda cerrada.
 2. **RLS:** cada consulta corre como `betty_app` (sin `BYPASSRLS`) con la copropiedad fijada en la transacción. En producción el usuario de conexión debe ser miembro de `betty_app`.
-3. **Auditoría:** solo se agrega; registra los accesos negados y las unidades creadas.
+3. **Auditoría:** solo se agrega; registra accesos negados, decisiones, cargos, pagos y emisiones. El libro de cartera tampoco se edita.
 
 El RLS aísla copropiedades, no propietarios: que cada uno vea solo sus unidades lo aplica la API.
 
 ## Estado
-Fases 1 y 2 (permisos con doble aprobación). Pendiente: ingreso de Supabase en la web, migraciones contra Supabase, PWA, shadcn/ui, Playwright y los demás módulos.
+Fases 1 a 3: permisos, certificados y cartera.
+
+Límites conocidos de la fase 3: pagos simulados; sin intereses automáticos, saldo a favor, reversos, presupuesto ni conciliación bancaria; el certificado se consulta e imprime desde la web (sin PDF ni plantillas).
+
+Pendiente: ingreso de Supabase en la web, migraciones contra Supabase, PWA, shadcn/ui, Playwright y los demás módulos.
 
 ## Integración continua
 `.github/workflows/ci.yml` corre en cada push a `main` y en cada pull request:
