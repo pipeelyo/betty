@@ -10,8 +10,8 @@ import { ProveedorSupabase } from './infrastructure/proveedor-supabase.adapter';
 function proveedor(repo: RepositorioIdentidad): ProveedorIdentidad {
   const e = process.env;
   if (e.AUTH_MODE === 'local' && e.NODE_ENV !== 'production') return new ProveedorLocal(e.DEV_PASSWORD ?? '', e.JWT_SECRET ?? '', repo);
-  if (e.AUTH_MODE === 'supabase' && e.SUPABASE_URL) return new ProveedorSupabase(e.SUPABASE_URL);
-  throw new Error('Configura AUTH_MODE=supabase con SUPABASE_URL (local solo fuera de producción)');
+  if (e.AUTH_MODE === 'supabase' && e.SUPABASE_URL && e.SUPABASE_PUBLISHABLE_KEY) return new ProveedorSupabase(e.SUPABASE_URL, e.SUPABASE_PUBLISHABLE_KEY);
+  throw new Error('Configura AUTH_MODE=supabase con SUPABASE_URL y SUPABASE_PUBLISHABLE_KEY (local solo fuera de producción)');
 }
 
 @Global()

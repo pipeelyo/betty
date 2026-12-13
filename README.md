@@ -20,6 +20,11 @@ pnpm dev
 pnpm test
 ```
 
+## Contra Supabase
+1. Crea un proyecto y aplica `apps/api/prisma/migrations` en orden; después, `GRANT betty_app TO postgres;`.
+2. Crea tu usuario en Authentication y regístralo en `identidad.usuario` con ese mismo id, con su copropiedad y membresía `admin` (`semilla.sql` muestra las columnas; no la ejecutes allí, son datos de ejemplo).
+3. En `apps/api/.env`: `AUTH_MODE=supabase`, `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` y `DATABASE_URL` (cadena «Session pooler» del proyecto).
+
 ## Mapa
 | Carpeta | Contiene |
 |---|---|
