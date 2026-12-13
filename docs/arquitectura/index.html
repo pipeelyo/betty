@@ -1,0 +1,1330 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Arquitectura Betty</title>
+<style>
+:root{--tinta:#191c1d;--gris:#4f595e;--linea:#dce1e5;--marca:#0f4c5c;--acento:#ffe94a}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font:16px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,sans-serif;color:var(--tinta);display:flex}
+nav{width:250px;flex:none;height:100vh;position:sticky;top:0;overflow:auto;border-right:1px solid var(--linea);padding:20px 12px;background:#fafbfb}
+nav strong{display:block;font-size:20px;color:var(--marca)}
+nav small{color:var(--gris)}
+nav a{display:block;padding:7px 10px;border-radius:8px;color:var(--tinta);text-decoration:none;font-size:14px}
+nav a.activo{background:var(--acento);font-weight:700}
+main{flex:1;min-width:0;padding:32px clamp(16px,4vw,56px);max-width:1100px}
+section{padding:28px 0;border-bottom:1px solid var(--linea);scroll-margin-top:56px}
+.sobre{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--gris)}
+h1{font-size:32px;line-height:1.2;margin:6px 0}
+h2{font-size:25px;line-height:1.25;margin:4px 0 10px}
+h3{margin:22px 0 6px}
+p.guia,.guia{color:var(--gris)}
+.cajas{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(230px,1fr))}
+.caja{border:1px solid var(--linea);border-radius:12px;padding:16px}
+.caja h3{margin-top:0}
+.tabla{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{border:1px solid var(--linea);padding:8px 10px;text-align:left;vertical-align:top}
+th{background:#f3f5f6}
+[role=tablist]{display:flex;flex-wrap:wrap;border-bottom:1px solid var(--linea);gap:2px}
+[role=tab]{border:0;background:none;font:inherit;padding:10px 14px;cursor:pointer;border-bottom:3px solid transparent}
+[role=tab][aria-selected=true]{background:var(--acento);border-color:var(--tinta);font-weight:700}
+.diagrama{position:relative;border:1px solid var(--linea);border-radius:12px;padding:44px 12px 12px;margin:12px 0;overflow:auto}
+.diagrama>button{position:absolute;top:8px;right:8px}
+button.b{font:inherit;font-size:13px;border:1px solid var(--linea);background:#fff;border-radius:999px;padding:4px 12px;cursor:pointer}
+.mermaid{margin:0;text-align:center}
+details{margin:8px 0}summary{cursor:pointer}
+dialog{width:96vw;height:92vh;max-width:none;max-height:none;border:1px solid var(--linea);border-radius:12px;padding:0}
+dialog header{position:sticky;top:0;left:0;background:#fff;padding:8px;display:flex;gap:8px;border-bottom:1px solid var(--linea)}
+#lienzo{padding:16px}
+#lienzo svg{max-width:none!important;height:auto}
+code{background:#f3f5f6;border-radius:4px;padding:1px 5px;font-size:.9em}
+dt{font-weight:700;margin-top:10px}
+dd{margin:0;color:var(--gris)}
+@media (max-width:800px){body{display:block}nav{width:auto;height:auto;position:static;border-right:0;border-bottom:1px solid var(--linea)}}
+@media print{nav,.diagrama>button,[role=tablist]{display:none}[role=tabpanel]{display:block!important}}
+.flujos{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0}
+button.flujo{font:inherit;padding:10px 20px;border:1px solid #8a9296;border-radius:12px;background:#fff;cursor:pointer}
+button.flujo[aria-pressed=true]{background:var(--acento);border-color:var(--tinta);font-weight:700}
+@media print{.flujos{display:none}.bloque{display:block!important}}
+.leyenda{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 14px;font-size:13px}.leyenda span{border:2px solid;border-radius:8px;padding:2px 10px}
+td.id{white-space:nowrap}
+</style>
+</head>
+<body>
+<nav>
+  <strong>Betty</strong><small>Arquitectura · v0.3</small>
+  <div style="margin-top:14px">
+    <a href="#resumen">1 · Resumen</a><a href="#leer">2 · Cómo leer este documento</a><a href="#contexto">3 · Contexto y problema</a><a href="#alcance">4 · Alcance y permisos</a><a href="#lograr">5 · Qué debe lograr</a><a href="#idea">6 · La idea de la solución</a><a href="#tacticas">7 · Tácticas aplicadas</a><a href="#patrones">8 · Patrones de diseño</a><a href="#vistas">9 · Las vistas</a><a href="#trazabilidad">10 · Trazabilidad</a><a href="#micro">11 · Camino a microservicios</a><a href="#compromisos">12 · Compromisos</a><a href="#adr">13 · Decisiones de arquitectura</a><a href="#decisiones">14 · Supuestos y límites</a><a href="#glosario">15 · Glosario</a>
+  </div>
+</nav>
+<main>
+
+<section id="resumen">
+  <div class="sobre">1 · Documento de arquitectura</div>
+  <h1>Una secretaria virtual que puede crecer sin reescribirse</h1>
+  <p>Betty administra propiedad horizontal en Colombia y se licencia a varias copropiedades y a administradores profesionales que manejan varias. Esta arquitectura responde a siete atributos de calidad: modificabilidad, latencia, desempeño, escalabilidad, disponibilidad, seguridad e interoperabilidad. Permite convertir un módulo en microservicio sin tocar las reglas del negocio.</p>
+  <p><b>Decisión central:</b> una sola API desplegable con diez módulos organizados por actor, que no comparten tablas y solo se hablan por contratos y eventos. La arquitectura hexagonal completa se usa solo donde hay cambio probable.</p>
+  <p class="guia">Versión 0.3: aplica la revisión de <code>docs/REVISION-arquitectura.md</code>.</p>
+</section>
+
+<section id="leer">
+  <div class="sobre">2 · Cómo leer este documento</div>
+  <h2>Dos recorridos</h2>
+  <p><b>Rápido (5 min):</b> Alcance → Qué debe lograr → Vista C4.<br><b>Completo:</b> de arriba abajo. En <a href="#vistas">Las vistas</a>, cada diagrama tiene el botón «Ampliar».</p>
+</section>
+
+<section id="contexto">
+  <div class="sobre">3 · Contexto y problema</div>
+  <h2>El trabajo de administrar una copropiedad</h2>
+  <p>Quien administra una propiedad horizontal lleva el registro de propietarios, cobra la administración y la cartera, ejecuta el presupuesto, convoca y conduce asambleas, emite certificados, atiende permisos y quejas, coordina proveedores y mantenimiento, y comunica todo a los residentes. Casi siempre lo hace con hojas de cálculo, correo y WhatsApp.</p>
+  <p>El marco legal es la <b>Ley 675 de 2001</b> de propiedad horizontal, con el reglamento de cada copropiedad, y la <b>Ley 1581 de 2012</b> de datos personales.</p>
+  <p>La demo actual muestra la idea, pero sus pantallas son estáticas, sus reglas viven en la base de datos y no separa de verdad un cliente de otro.</p>
+  <div class="tabla"><table><tr><th>Interesado</th><th>Qué espera</th></tr><tr><td>Administrador (persona o empresa)</td><td>Gestionar una o varias copropiedades desde una sola cuenta</td></tr><tr><td>Consejo de administración</td><td>Aprobar gastos, revisar informes, decidir sanciones</td></tr><tr><td>Revisor fiscal y contador</td><td>Consultar el libro de cartera, gastos y soportes</td></tr><tr><td>Propietario</td><td>Pagar, autorizar a su arrendatario, votar, dar poderes</td></tr><tr><td>Arrendatario</td><td>Pedir permisos y certificados; pagar si el propietario lo habilita</td></tr><tr><td>Comité de convivencia</td><td>Gestionar quejas con debido proceso</td></tr><tr><td>Vigilancia</td><td>Registrar visitantes, paquetes y novedades</td></tr><tr><td>Semilla Lab</td><td>Vender a más clientes sin una versión de código por cliente</td></tr></table></div>
+</section>
+
+<section id="alcance">
+  <div class="sobre">4 · Alcance y permisos</div>
+  <h2>Qué hace Betty y quién puede hacer qué</h2>
+  <p class="guia">Prioridad 1: primera versión vendible. El detalle de cada función está en la revisión. Las referencias legales deben verificarlas un abogado y un contador.</p>
+  <div class="tabla"><table><tr><th>Grupo</th><th>Prioridad 1</th><th>Prioridad 2</th><th>Prioridad 3</th><th>Módulos</th></tr><tr><td>Registro</td><td>Libro de propietarios y residentes, unidades y coeficientes, reglamento, importar Excel</td><td>Vehículos, parqueaderos, mascotas</td><td>—</td><td>copropiedad</td></tr><tr><td>Finanzas</td><td>Presupuesto y cuotas, facturación mensual y extraordinarias, recaudo y conciliación, intereses de mora, estado de cuenta, paz y salvo, certificado de deuda</td><td>Acuerdos de pago, pronto pago, gastos y proveedores, fondo de imprevistos, estados financieros</td><td>Exportar a contabilidad, pago en línea</td><td>finanzas · documentos</td></tr><tr><td>Gobierno</td><td>Convocatoria, asistencia y quórum, poderes, votaciones con mayoría, acta</td><td>Segunda convocatoria, consejo, seguimiento de decisiones</td><td>Decisiones por escrito sin reunión</td><td>gobierno · documentos</td></tr><tr><td>Solicitudes</td><td>Permisos con doble aprobación, PQRS con radicado, certificados</td><td>Daños en zonas comunes, encuestas</td><td>—</td><td>solicitudes</td></tr><tr><td>Convivencia</td><td>—</td><td>Quejas, comité, multas con debido proceso, incidentes</td><td>—</td><td>convivencia</td></tr><tr><td>Operación</td><td>Reservas de zonas comunes</td><td>Mantenimiento preventivo y correctivo, contratos de proveedores, póliza</td><td>Inventario, certificaciones obligatorias</td><td>operacion · finanzas</td></tr><tr><td>Portería</td><td>Visitantes preautorizados, paquetes, mudanzas del día</td><td>Minuta, parqueadero de visitantes</td><td>—</td><td>porteria</td></tr><tr><td>Comunicación</td><td>Comunicados segmentados, plantillas de cartas y circulares, avisos por correo</td><td>Archivo documental, cartelera</td><td>WhatsApp</td><td>comunicaciones · documentos</td></tr><tr><td>Informes</td><td>Panel del administrador</td><td>Informe de gestión para la asamblea</td><td>Comparativo entre copropiedades</td><td>todos</td></tr><tr><td>Asistente Betty</td><td>—</td><td>—</td><td>Preguntas del residente, redacción de comunicados y actas</td><td>nuevo módulo</td></tr></table></div>
+  <h3>Matriz de permisos</h3>
+  <p class="guia"><b>G</b> gestiona · <b>A</b> aprueba o decide · <b>F</b> firma · <b>S</b> solicita · <b>P</b> paga · <b>V</b> vota · <b>C</b> consulta · — sin acceso. ¹ solo sus unidades · ² solo lo necesario para el turno · ³ si el propietario lo habilita · ⁴ solo con poder.</p>
+  <div class="tabla"><table><tr><th>Capacidad</th><th>Admin</th><th>Consejo</th><th>Revisor y contador</th><th>Comité</th><th>Propietario</th><th>Arrendatario</th><th>Portería</th></tr><tr><td>Unidades y residentes</td><td>G</td><td>C</td><td>C</td><td>—</td><td>C¹</td><td>C¹</td><td>C²</td></tr><tr><td>Cartera y pagos</td><td>G</td><td>C</td><td>C</td><td>—</td><td>P¹</td><td>P³</td><td>—</td></tr><tr><td>Presupuesto y gastos</td><td>G</td><td>A</td><td>C</td><td>—</td><td>C</td><td>—</td><td>—</td></tr><tr><td>Permisos y PQRS</td><td>A</td><td>C</td><td>—</td><td>—</td><td>S·A¹</td><td>S</td><td>C²</td></tr><tr><td>Certificados</td><td>G</td><td>—</td><td>C</td><td>—</td><td>S¹</td><td>S¹</td><td>—</td></tr><tr><td>Asambleas y votaciones</td><td>G</td><td>C</td><td>C</td><td>—</td><td>V</td><td>V⁴</td><td>—</td></tr><tr><td>Convivencia y multas</td><td>G</td><td>A</td><td>—</td><td>G</td><td>S</td><td>S</td><td>S</td></tr><tr><td>Reservas</td><td>A</td><td>—</td><td>—</td><td>—</td><td>S</td><td>S</td><td>C</td></tr><tr><td>Portería</td><td>C</td><td>—</td><td>—</td><td>—</td><td>S</td><td>S</td><td>G</td></tr><tr><td>Comunicados</td><td>G</td><td>C</td><td>C</td><td>—</td><td>C</td><td>C</td><td>C</td></tr><tr><td>Documentos y actas</td><td>G</td><td>F</td><td>C</td><td>C</td><td>C</td><td>—</td><td>—</td></tr></table></div>
+</section>
+
+<section id="lograr">
+  <div class="sobre">5 · Qué debe lograr</div>
+  <h2>Siete atributos, con escenarios medibles</h2>
+  <p class="guia"><b>Carga supuesta:</b> 50 copropiedades, 10.000 unidades y 20.000 usuarios. Todas las medidas son metas de diseño, aún sin medir.</p>
+  <h3>Modificabilidad</h3><p class="guia">En desarrollo, con el sistema en producción. Se mide por módulos tocados.</p><div class="tabla"><table><tr><th>ID</th><th>Fuente y estímulo</th><th>Artefacto y ambiente</th><th>Respuesta</th><th>Medida</th></tr><tr><td class="id">MOD-1</td><td>El negocio pide un paso de aprobación del consejo</td><td>solicitudes</td><td>Cambia la regla sin tocar otros módulos</td><td>1 módulo · ≤ 24 h</td></tr><tr><td class="id">MOD-2</td><td>Conectar una pasarela de pagos</td><td>finanzas</td><td>Se agrega un adaptador</td><td>0 cambios en dominio · ≤ 40 h</td></tr><tr><td class="id">MOD-3</td><td>Avisar por WhatsApp además del correo</td><td>comunicaciones</td><td>Se agrega un adaptador</td><td>0 módulos ajenos · ≤ 32 h</td></tr><tr><td class="id">MOD-4</td><td>Sacar un módulo como microservicio</td><td>El módulo y su conexión</td><td>Cambian adaptadores y despliegue</td><td>0 cambios en dominio y casos de uso</td></tr><tr><td class="id">MOD-5</td><td>Dar de alta un cliente con su marca</td><td>copropiedad, en operación</td><td>Se registra como dato</td><td>0 código, sin redesplegar</td></tr><tr><td class="id">MOD-6</td><td>Un reglamento exige otra mayoría o límite de poderes</td><td>gobierno, en operación</td><td>Se configura por copropiedad</td><td>0 código</td></tr></table></div><h3>Latencia</h3><p class="guia">Cuánto tarda una operación.</p><div class="tabla"><table><tr><th>ID</th><th>Fuente y estímulo</th><th>Artefacto y ambiente</th><th>Respuesta</th><th>Medida</th></tr><tr><td class="id">LAT-1</td><td>Un residente abre su inicio desde el celular</td><td>Web y API, operación normal</td><td>Muestra sus datos</td><td>API p95 ≤ 500 ms · pantalla útil ≤ 2,5 s en 4G</td></tr><tr><td class="id">LAT-2</td><td>Un propietario aprueba, vota o paga</td><td>API, operación normal</td><td>Confirma sin esperar avisos</td><td>p95 ≤ 800 ms</td></tr></table></div><h3>Desempeño</h3><p class="guia">Trabajo en un pico sin degradarse.</p><div class="tabla"><table><tr><th>ID</th><th>Fuente y estímulo</th><th>Artefacto y ambiente</th><th>Respuesta</th><th>Medida</th></tr><tr><td class="id">DES-1</td><td>Asamblea de 500 unidades: registran asistencia y votan en 10 minutos</td><td>gobierno, durante la asamblea</td><td>Quórum y resultados al instante</td><td>0 votos perdidos o duplicados · p95 ≤ 1 s · quórum exacto por coeficiente</td></tr><tr><td class="id">DES-2</td><td>Comunicado a 500 personas</td><td>comunicaciones</td><td>Acepta la orden y envía en segundo plano</td><td>Respuesta ≤ 1 s · envío completo ≤ 10 min</td></tr></table></div><h3>Escalabilidad</h3><p class="guia">Crecer agregando recursos, no reescribiendo.</p><div class="tabla"><table><tr><th>ID</th><th>Fuente y estímulo</th><th>Artefacto y ambiente</th><th>Respuesta</th><th>Medida</th></tr><tr><td class="id">ESC-1</td><td>De 1 a 50 copropiedades (10.000 unidades)</td><td>API y datos</td><td>Se amplían recursos</td><td>0 cambios de código · p95 empeora ≤ 20 %</td></tr><tr><td class="id">ESC-2</td><td>El tráfico sube 5 veces (cierre de mes)</td><td>API, pico</td><td>Se agregan instancias</td><td>LAT-1 se sigue cumpliendo</td></tr><tr><td class="id">ESC-3</td><td>Un administrador maneja 20 copropiedades</td><td>identidad</td><td>Cambia de copropiedad sin volver a entrar</td><td>≤ 1 s · 0 datos mezclados</td></tr></table></div><h3>Disponibilidad</h3><p class="guia">Seguir funcionando o recuperarse cuando algo falla.</p><div class="tabla"><table><tr><th>ID</th><th>Fuente y estímulo</th><th>Artefacto y ambiente</th><th>Respuesta</th><th>Medida</th></tr><tr><td class="id">DISP-1</td><td>La API falla durante una votación abierta</td><td>gobierno, en la asamblea</td><td>Vuelve sin perder lo confirmado</td><td>0 votos confirmados perdidos · servicio de vuelta ≤ 5 min · la votación se puede extender</td></tr><tr><td class="id">DISP-2</td><td>Se pierde la base de datos</td><td>Toda la plataforma</td><td>Se restaura el respaldo</td><td>Pérdida máxima 24 h · restauración ≤ 4 h · simulacro semestral</td></tr></table></div><h3>Seguridad</h3><p class="guia">Confidencialidad, integridad y disponibilidad de cada cliente.</p><div class="tabla"><table><tr><th>ID</th><th>Fuente y estímulo</th><th>Artefacto y ambiente</th><th>Respuesta</th><th>Medida</th></tr><tr><td class="id">SEG-1</td><td>Un usuario cambia la copropiedad activa o identificadores para ver otra</td><td>Toda ruta de la API</td><td>Niega y registra el intento</td><td>0 fugas en pruebas automáticas de todas las rutas</td></tr><tr><td class="id">SEG-2</td><td>Un atacante prueba contraseñas</td><td>Supabase Auth</td><td>Límite de intentos configurado</td><td>Se verifica la configuración en cada despliegue</td></tr><tr><td class="id">SEG-3</td><td>Alguien niega haber aprobado, votado o pagado</td><td>Auditoría</td><td>Muestra quién, cuándo y qué</td><td>100 % de esas acciones con registro inmutable</td></tr><tr><td class="id">SEG-4</td><td>Se acumulan datos de visitantes</td><td>porteria</td><td>Se borran al vencer el plazo</td><td>0 visitantes con más de 90 días</td></tr></table></div><h3>Interoperabilidad</h3><p class="guia">Entenderse con sistemas que no controlamos.</p><div class="tabla"><table><tr><th>ID</th><th>Fuente y estímulo</th><th>Artefacto y ambiente</th><th>Respuesta</th><th>Medida</th></tr><tr><td class="id">INT-1</td><td>La pasarela confirma un pago dos veces o tarde</td><td>finanzas</td><td>Verifica la firma y procesa una vez</td><td>0 pagos duplicados</td></tr><tr><td class="id">INT-2</td><td>Un sistema contable consume la API mientras evoluciona</td><td>Contrato público</td><td>Lo incompatible sale en una versión nueva</td><td>Los consumidores actuales siguen funcionando</td></tr><tr><td class="id">INT-3</td><td>Un tercero verifica un certificado</td><td>documentos, consulta pública</td><td>Responde validez, tipo, unidad y fecha</td><td>p95 ≤ 1 s · sin datos personales · con límite de consultas</td></tr><tr><td class="id">INT-4</td><td>Se suma el extracto de un banco nuevo</td><td>finanzas: conciliación</td><td>Se agrega un adaptador de formato</td><td>1 adaptador · 0 cambios en dominio</td></tr></table></div>
+</section>
+
+<section id="idea">
+  <div class="sobre">6 · La idea de la solución</div>
+  <h2>El negocio al centro, la tecnología afuera</h2>
+  <div class="cajas">
+    <div class="caja"><h3>1 · Módulos por actor</h3>Cada módulo responde a quien le pide cambios: el contador, la asamblea, la vigilancia. Las carpetas dicen de qué trata el sistema.</div>
+    <div class="caja"><h3>2 · Hexagonal donde hay cambio</h3>Finanzas, gobierno, comunicaciones e identidad tienen puertos y adaptadores. El resto es simple, con las mismas fronteras.</div>
+    <div class="caja"><h3>3 · Fronteras de servicio desde ya</h3>Cada módulo tiene su esquema, su contrato y sus eventos. Separarlo después es cambiar el transporte.</div>
+    <div class="caja"><h3>4 · Un cliente nunca ve a otro</h3>Membresías por copropiedad, verificadas en la API y otra vez en la base con RLS.</div>
+  </div>
+</section>
+
+<section id="tacticas">
+  <div class="sobre">7 · Tácticas aplicadas</div>
+  <h2>Decisiones de diseño por atributo</h2>
+  <h3>Modificabilidad</h3><div class="tabla"><table><tr><th>Táctica</th><th>En Betty</th><th>Requisitos</th></tr><tr><td>Dividir módulos y redistribuir responsabilidades</td><td>Diez módulos, uno por actor</td><td>MOD-1, MOD-4</td></tr><tr><td>Encapsular</td><td>Cada módulo expone solo su index.ts</td><td>MOD-1, MOD-4</td></tr><tr><td>Restringir dependencias</td><td>Lint: sin ciclos, sin entrar a otro módulo, sin usar Prisma fuera del acceso a datos</td><td>MOD-2, MOD-3, MOD-4, SEG-1</td></tr><tr><td>Usar intermediarios</td><td>Eventos con outbox y despachador</td><td>MOD-3, MOD-4</td></tr><tr><td>Abstraer servicios comunes</td><td>Un flujo de aprobación para permisos, PQRS, certificados y reservas</td><td>MOD-1</td></tr><tr><td>Reemplazo de componentes e inyección de dependencias</td><td>Puertos en finanzas, gobierno, comunicaciones e identidad</td><td>MOD-2, MOD-3, INT-4</td></tr><tr><td>Parametrización</td><td>Marca, mayorías, límite de poderes, regla de imputación e intereses por copropiedad</td><td>MOD-5, MOD-6</td></tr></table></div><h3>Latencia y desempeño</h3><div class="tabla"><table><tr><th>Táctica</th><th>En Betty</th><th>Requisitos</th></tr><tr><td>Acotar la demanda</td><td>Paginación, límites por ruta y tiempos máximos</td><td>LAT-1, DES-1</td></tr><tr><td>Priorizar y diferir</td><td>Avisos y correos fuera de la respuesta</td><td>LAT-2, DES-2</td></tr><tr><td>Concurrencia</td><td>Voto único por restricción de la base, sin bloqueos en la aplicación</td><td>DES-1</td></tr><tr><td>Copias de datos</td><td>Web en CDN; quórum como suma que se actualiza con cada asistencia</td><td>LAT-1, DES-1</td></tr><tr><td>Eficiencia</td><td>Índices por copropiedad_id, consultas por lote, API y base en la misma región</td><td>LAT-1, LAT-2</td></tr></table></div><h3>Escalabilidad</h3><div class="tabla"><table><tr><th>Táctica</th><th>En Betty</th><th>Requisitos</th></tr><tr><td>Sin estado y escalado horizontal</td><td>Ninguna sesión ni archivo en memoria</td><td>ESC-1, ESC-2</td></tr><tr><td>Asincronía</td><td>El despachador absorbe envíos masivos</td><td>DES-2, ESC-2</td></tr><tr><td>Repartir los datos (después)</td><td>Réplicas de lectura y partición por copropiedad</td><td>ESC-1</td></tr></table></div><h3>Disponibilidad</h3><div class="tabla"><table><tr><th>Táctica</th><th>En Betty</th><th>Requisitos</th></tr><tr><td>Persistir antes de confirmar</td><td>Un voto solo se confirma cuando está guardado</td><td>DISP-1</td></tr><tr><td>Reintentos idempotentes</td><td>La outbox reintenta sin duplicar</td><td>DISP-1, INT-1</td></tr><tr><td>Respaldo y restauración</td><td>Respaldos diarios y simulacro de restauración</td><td>DISP-2</td></tr></table></div><h3>Seguridad</h3><div class="tabla"><table><tr><th>Táctica</th><th>En Betty</th><th>Requisitos</th></tr><tr><td>Resistir</td><td>Autenticar, verificar membresía, RLS, cifrado, mínimo privilegio, validar entradas</td><td>SEG-1, SEG-2</td></tr><tr><td>Detectar y reaccionar</td><td>Registro de accesos negados, alertas, revocar sesiones</td><td>SEG-1</td></tr><tr><td>Recuperar</td><td>Auditoría que solo agrega</td><td>SEG-3</td></tr><tr><td>Minimizar datos</td><td>Plazos de borrado para portería</td><td>SEG-4</td></tr></table></div><h3>Interoperabilidad</h3><div class="tabla"><table><tr><th>Táctica</th><th>En Betty</th><th>Requisitos</th></tr><tr><td>Contratos y versiones</td><td>OpenAPI, rutas /v1 y lector tolerante</td><td>INT-2, INT-3</td></tr><tr><td>Capa anticorrupción</td><td>Cada tercero y formato de banco entra por un adaptador</td><td>INT-1, INT-4</td></tr><tr><td>Idempotencia</td><td>Cada confirmación externa y evento se procesa una vez</td><td>INT-1</td></tr></table></div>
+</section>
+
+<section id="patrones">
+  <div class="sobre">8 · Patrones de diseño</div>
+  <h2>Qué patrón va en qué módulo</h2>
+  <p class="guia">Catálogo de <a href="https://refactoring.guru/es/design-patterns">Refactoring.Guru</a>. Un patrón entra solo si resuelve un cambio que ya está en los escenarios; por eso los módulos hexagonales llevan casi todos y los simples casi ninguno. El más importante es <b>State</b>: en solicitudes, gobierno y convivencia una transición inválida (votar en una asamblea cerrada, sancionar sin descargos) se rechaza en el dominio, no depende de un <code>if</code> olvidado.</p>
+  <div class="tabla"><table><tr><th>Módulo</th><th>Patrón</th><th>Dónde se usa</th><th>Escenario</th></tr><tr><td>Todos</td><td><a href="https://refactoring.guru/es/design-patterns/facade">Facade</a></td><td>El <code>index.ts</code> de cada módulo es su fachada: los demás solo ven eso</td><td>MOD-4</td></tr><tr><td>plataforma</td><td><a href="https://refactoring.guru/es/design-patterns/chain-of-responsibility">Chain of Responsibility</a></td><td>Cadena de cada petición: token → membresía → rol → caso de uso (guards de NestJS)</td><td>SEG-1</td></tr><tr><td>plataforma</td><td><a href="https://refactoring.guru/es/design-patterns/proxy">Proxy</a></td><td>El acceso a datos envuelve a Prisma y abre la transacción con la copropiedad</td><td>SEG-1</td></tr><tr><td>plataforma</td><td><a href="https://refactoring.guru/es/design-patterns/decorator">Decorator</a></td><td>Auditoría y reintentos alrededor de los casos de uso (interceptors de NestJS)</td><td>SEG-3, DISP-1</td></tr><tr><td>plataforma</td><td><a href="https://refactoring.guru/es/design-patterns/observer">Observer</a></td><td>Eventos de dominio: un módulo publica y otros escuchan por la outbox</td><td>MOD-3, MOD-4</td></tr><tr><td>identidad</td><td><a href="https://refactoring.guru/es/design-patterns/adapter">Adapter</a></td><td>Supabase Auth detrás de un puerto</td><td>Cambio de proveedor</td></tr><tr><td>copropiedad</td><td><a href="https://refactoring.guru/es/design-patterns/proxy">Proxy</a></td><td>Caché de marca y reglas de cada copropiedad</td><td>LAT-1, MOD-5</td></tr><tr><td>finanzas</td><td><a href="https://refactoring.guru/es/design-patterns/strategy">Strategy</a></td><td>Regla de imputación de pagos y cálculo de intereses, por copropiedad</td><td>MOD-6</td></tr><tr><td>finanzas</td><td><a href="https://refactoring.guru/es/design-patterns/adapter">Adapter</a></td><td>Un adaptador por formato de extracto bancario y por pasarela</td><td>INT-1, INT-4, MOD-2</td></tr><tr><td>finanzas</td><td><a href="https://refactoring.guru/es/design-patterns/template-method">Template Method</a></td><td>Importar extracto: leer → traducir fila → conciliar; cada banco cambia «traducir»</td><td>INT-4</td></tr><tr><td>finanzas</td><td><a href="https://refactoring.guru/es/design-patterns/composite">Composite</a></td><td>Presupuesto con rubros y subrubros que suman hacia arriba</td><td>—</td></tr><tr><td>solicitudes</td><td><a href="https://refactoring.guru/es/design-patterns/state">State</a></td><td><code>espera_propietario → espera_admin → aprobado/rechazado</code>; cada estado define qué permite</td><td>MOD-1</td></tr><tr><td>solicitudes</td><td><a href="https://refactoring.guru/es/design-patterns/chain-of-responsibility">Chain of Responsibility</a></td><td>Pasos de aprobación propietario → consejo → administración</td><td>MOD-1</td></tr><tr><td>documentos</td><td><a href="https://refactoring.guru/es/design-patterns/template-method">Template Method</a></td><td>Certificado, acta y carta: datos → plantilla → código → PDF → guardar</td><td>—</td></tr><tr><td>documentos</td><td><a href="https://refactoring.guru/es/design-patterns/factory-method">Factory Method</a></td><td>Crea el generador según el tipo de documento</td><td>—</td></tr><tr><td>documentos</td><td><a href="https://refactoring.guru/es/design-patterns/adapter">Adapter</a></td><td>Almacenamiento de archivos</td><td>—</td></tr><tr><td>gobierno</td><td><a href="https://refactoring.guru/es/design-patterns/state">State</a></td><td>Asamblea: borrador → convocada → abierta → cerrada; votación: abierta → cerrada</td><td>DES-1</td></tr><tr><td>gobierno</td><td><a href="https://refactoring.guru/es/design-patterns/strategy">Strategy</a></td><td>Mayoría simple o calificada según el reglamento</td><td>MOD-6</td></tr><tr><td>convivencia</td><td><a href="https://refactoring.guru/es/design-patterns/state">State</a></td><td>Queja → notificación → descargos → decisión → recurso → en firme</td><td>—</td></tr><tr><td>comunicaciones</td><td><a href="https://refactoring.guru/es/design-patterns/adapter">Adapter</a></td><td>Correo, WhatsApp y SMS detrás del mismo puerto</td><td>MOD-3</td></tr><tr><td>comunicaciones</td><td><a href="https://refactoring.guru/es/design-patterns/strategy">Strategy</a></td><td>Qué canal usar con cada persona según sus preferencias</td><td>MOD-3</td></tr><tr><td>comunicaciones</td><td><a href="https://refactoring.guru/es/design-patterns/composite">Composite</a></td><td>Segmentos combinados, como «torre A y morosos»</td><td>—</td></tr><tr><td>operacion, porteria</td><td><a href="https://refactoring.guru/es/design-patterns/facade">Solo Facade</a></td><td>Registros con reglas simples; más patrones serían ceremonia</td><td>—</td></tr></table></div>
+  <h3>Además del catálogo</h3>
+  <div class="tabla"><table><tr><th>Patrón</th><th>En Betty</th></tr><tr><td>Repository</td><td>El acceso a datos de cada módulo</td></tr><tr><td>Unit of Work</td><td>Una transacción por petición</td></tr><tr><td>Outbox</td><td>El evento se guarda con el cambio (ADR-012)</td></tr><tr><td>Consumidor idempotente</td><td>Cada evento se procesa una sola vez</td></tr><tr><td>Specification</td><td>La forma práctica del Composite de segmentos</td></tr></table></div>
+  <h3>Los que no se usan</h3>
+  <div class="tabla"><table><tr><th>Patrón</th><th>Por qué no</th></tr><tr><td>Singleton</td><td>La inyección de dependencias de NestJS ya lo resuelve; uno a mano estorba las pruebas</td></tr><tr><td>Abstract Factory, Bridge</td><td>No hay familias de objetos ni dos dimensiones que varíen. Bridge, si algún día hay tipos de mensaje por canal</td></tr><tr><td>Memento</td><td>El libro de movimientos y la auditoría ya guardan la historia</td></tr><tr><td>Visitor, Flyweight, Prototype, Mediator, Iterator</td><td>No resuelven ningún escenario; la paginación cubre a Iterator</td></tr></table></div>
+</section>
+
+<section id="vistas">
+  <div class="sobre">9 · Las vistas</div>
+  <h2>La arquitectura vista desde seis ángulos</h2>
+  <div class="leyenda"><span style="background:#ede9fe;border-color:#6d28d9">Personas</span><span style="background:#dbeafe;border-color:#1d4ed8">Web</span><span style="background:#ffedd5;border-color:#c2410c">Módulos de negocio</span><span style="background:#ccfbf1;border-color:#0f766e">Módulos base</span><span style="background:#fce7f3;border-color:#be185d">Comunicaciones</span><span style="background:#dcfce7;border-color:#15803d">Datos</span><span style="background:#e5e7eb;border-color:#4b5563">Externo</span><span style="background:#dbeafe;border-color:#1d4ed8">Plataforma</span></div>
+  <div role="tablist"><button role="tab" aria-selected="true" aria-controls="v0">C4</button><button role="tab" aria-selected="false" aria-controls="v2">Secuencias</button><button role="tab" aria-selected="false" aria-controls="v3">Información</button><button role="tab" aria-selected="false" aria-controls="v4">Módulos</button><button role="tab" aria-selected="false" aria-controls="v6">Archivos</button><button role="tab" aria-selected="false" aria-controls="v5">Despliegue</button></div>
+  <div role="tabpanel" id="v0">
+    <div class="flujos"><button class="flujo" data-flujo="c1" aria-pressed="false">1 · Contexto</button><button class="flujo" data-flujo="c2" aria-pressed="false">2 · Contenedores</button><button class="flujo" data-flujo="c3" aria-pressed="false">3 · Componentes</button></div>
+    <div class="bloque" id="c1"><p class="guia">Quién usa Betty y con qué sistemas habla.</p>
+    <div class="diagrama"><pre class="mermaid">
+flowchart TB
+  adm["<b>Administrador</b><br/>[Persona]<br/>Una o varias copropiedades"]:::persona
+  con["<b>Consejo, revisor y contador</b><br/>[Persona]<br/>Aprueban y revisan"]:::persona
+  pro["<b>Propietario</b><br/>[Persona]<br/>Paga, autoriza y vota"]:::persona
+  arr["<b>Arrendatario</b><br/>[Persona]<br/>Pide permisos"]:::persona
+  por["<b>Vigilancia</b><br/>[Persona]<br/>Registra el día"]:::persona
+  ter["<b>Tercero</b><br/>[Persona]<br/>Verifica certificados"]:::persona
+  betty["<b>Betty</b><br/>[Sistema]<br/>Secretaria virtual de propiedad horizontal"]:::web
+  auth["<b>Supabase Auth</b><br/>[Externo]<br/>Identidad"]:::externo
+  arc["<b>Almacenamiento</b><br/>[Externo]<br/>Actas y soportes"]:::externo
+  can["<b>Correo y WhatsApp</b><br/>[Externo]<br/>Avisos"]:::externo
+  ban["<b>Bancos</b><br/>[Externo]<br/>Extractos para conciliar"]:::externo
+  pag["<b>Pasarela de pagos</b><br/>[Externo, futuro]<br/>Cobro en línea"]:::externo
+  cnt["<b>Software contable</b><br/>[Externo, futuro]<br/>Contabilidad"]:::externo
+  adm & con & pro & arr & por & ter --> betty
+  betty -- "autentica" --> auth
+  betty -- "guarda archivos" --> arc
+  betty -- "envía avisos" --> can
+  ban -- "extracto" --> betty
+  betty <-- "cobros y confirmaciones" --> pag
+  cnt -- "consulta" --> betty
+  classDef persona fill:#ede9fe,stroke:#6d28d9,stroke-width:2px,color:#111827
+  classDef web fill:#dbeafe,stroke:#1d4ed8,stroke-width:2px,color:#111827
+  classDef negocio fill:#ffedd5,stroke:#c2410c,stroke-width:2px,color:#111827
+  classDef base fill:#ccfbf1,stroke:#0f766e,stroke-width:2px,color:#111827
+  classDef avisos fill:#fce7f3,stroke:#be185d,stroke-width:2px,color:#111827
+  classDef datos fill:#dcfce7,stroke:#15803d,stroke-width:2px,color:#111827
+  classDef externo fill:#e5e7eb,stroke:#4b5563,stroke-width:2px,color:#111827
+  classDef dominio fill:#fef3c7,stroke:#b45309,stroke-width:2px,color:#111827
+  classDef aplicacion fill:#ede9fe,stroke:#6d28d9,stroke-width:2px,color:#111827
+  classDef infra fill:#dbeafe,stroke:#1d4ed8,stroke-width:2px,color:#111827
+  classDef carpeta fill:#f8fafc,stroke:#94a3b8,stroke-width:2px,color:#111827
+    </pre></div></div>
+    <div class="bloque" id="c2"><p class="guia">Las piezas que se ejecutan y se despliegan, con su carpeta.</p>
+    <div class="diagrama"><pre class="mermaid">
+flowchart TB
+  u["<b>Usuarios</b><br/>[Persona]<br/>Ocho roles"]:::persona
+  subgraph betty["Betty · límite del sistema"]
+  web["<b>Aplicación web</b><br/>[React, Vite, PWA]<br/>Pantallas por rol<br/>📁 apps/web"]:::web
+  api["<b>API</b><br/>[NestJS]<br/>Diez módulos, /v1 y Swagger<br/>📁 apps/api"]:::negocio
+  des["<b>Despachador</b><br/>[Tarea programada]<br/>Procesa la outbox pendiente<br/>📁 apps/api/src/plataforma/eventos"]:::infra
+  db[("<b>Base de datos</b><br/>[Postgres]<br/>Un esquema por módulo, outbox y auditoría")]:::datos
+  end
+  auth["<b>Supabase Auth</b><br/>[Externo]<br/>Identidad"]:::externo
+  arc["<b>Almacenamiento</b><br/>[Externo]<br/>Archivos"]:::externo
+  can["<b>Correo y WhatsApp</b><br/>[Externo]<br/>Avisos"]:::externo
+  u -- "HTTPS" --> web
+  web -- "inicia sesión" --> auth
+  web -- "REST con token y copropiedad activa" --> api
+  api -- "llaves públicas" --> auth
+  api -- "SQL en transacción" --> db
+  api -- "archivos firmados" --> arc
+  des -- "lee outbox" --> db
+  des -- "envía" --> can
+  classDef persona fill:#ede9fe,stroke:#6d28d9,stroke-width:2px,color:#111827
+  classDef web fill:#dbeafe,stroke:#1d4ed8,stroke-width:2px,color:#111827
+  classDef negocio fill:#ffedd5,stroke:#c2410c,stroke-width:2px,color:#111827
+  classDef base fill:#ccfbf1,stroke:#0f766e,stroke-width:2px,color:#111827
+  classDef avisos fill:#fce7f3,stroke:#be185d,stroke-width:2px,color:#111827
+  classDef datos fill:#dcfce7,stroke:#15803d,stroke-width:2px,color:#111827
+  classDef externo fill:#e5e7eb,stroke:#4b5563,stroke-width:2px,color:#111827
+  classDef dominio fill:#fef3c7,stroke:#b45309,stroke-width:2px,color:#111827
+  classDef aplicacion fill:#ede9fe,stroke:#6d28d9,stroke-width:2px,color:#111827
+  classDef infra fill:#dbeafe,stroke:#1d4ed8,stroke-width:2px,color:#111827
+  classDef carpeta fill:#f8fafc,stroke:#94a3b8,stroke-width:2px,color:#111827
+    </pre></div></div>
+    <div class="bloque" id="c3"><p class="guia">Los módulos dentro de la API. Las flechas son dependencias de código; los eventos se ven en Módulos.</p>
+    <div class="diagrama"><pre class="mermaid">
+flowchart TB
+  web["<b>Aplicación web</b><br/>[Contenedor]<br/>React<br/>📁 apps/web"]:::web
+  subgraph api["API NestJS · límite del contenedor"]
+  pla["<b>plataforma</b><br/>[Componente]<br/>Guards, acceso a datos, outbox, auditoría<br/>📁 src/plataforma"]:::infra
+  ide["<b>identidad</b><br/>[Componente · hexagonal]<br/>Todos<br/>📁 modules/identidad"]:::base
+  cop["<b>copropiedad</b><br/>[Componente]<br/>Administrador<br/>📁 modules/copropiedad"]:::base
+  fin["<b>finanzas</b><br/>[Componente · hexagonal]<br/>Administrador y contador<br/>📁 modules/finanzas"]:::negocio
+  sol["<b>solicitudes</b><br/>[Componente]<br/>Residentes<br/>📁 modules/solicitudes"]:::negocio
+  doc["<b>documentos</b><br/>[Componente]<br/>Administrador<br/>📁 modules/documentos"]:::negocio
+  gob["<b>gobierno</b><br/>[Componente · hexagonal]<br/>Asamblea y consejo<br/>📁 modules/gobierno"]:::negocio
+  cnv["<b>convivencia</b><br/>[Componente]<br/>Comité de convivencia<br/>📁 modules/convivencia"]:::negocio
+  ope["<b>operacion</b><br/>[Componente]<br/>Administrador<br/>📁 modules/operacion"]:::negocio
+  por["<b>porteria</b><br/>[Componente]<br/>Vigilancia<br/>📁 modules/porteria"]:::negocio
+  cmu["<b>comunicaciones</b><br/>[Componente · hexagonal]<br/>Administrador<br/>📁 modules/comunicaciones"]:::avisos
+  end
+  db[("<b>Base de datos</b><br/>[Postgres]<br/>Un esquema por módulo")]:::datos
+  auth["<b>Supabase Auth</b><br/>[Externo]<br/>Identidad"]:::externo
+  web --> pla
+  pla --> gob & cnv & ope & por & cmu
+  cop --> ide
+  fin --> cop
+  sol --> cop
+  doc --> fin
+  doc --> sol
+  doc --> cop
+  gob --> doc
+  gob --> cop
+  cnv --> cop
+  ope --> sol
+  ope --> cop
+  por --> sol
+  por --> cop
+  cmu --> cop
+  ide --> auth
+  pla --> db
+  classDef persona fill:#ede9fe,stroke:#6d28d9,stroke-width:2px,color:#111827
+  classDef web fill:#dbeafe,stroke:#1d4ed8,stroke-width:2px,color:#111827
+  classDef negocio fill:#ffedd5,stroke:#c2410c,stroke-width:2px,color:#111827
+  classDef base fill:#ccfbf1,stroke:#0f766e,stroke-width:2px,color:#111827
+  classDef avisos fill:#fce7f3,stroke:#be185d,stroke-width:2px,color:#111827
+  classDef datos fill:#dcfce7,stroke:#15803d,stroke-width:2px,color:#111827
+  classDef externo fill:#e5e7eb,stroke:#4b5563,stroke-width:2px,color:#111827
+  classDef dominio fill:#fef3c7,stroke:#b45309,stroke-width:2px,color:#111827
+  classDef aplicacion fill:#ede9fe,stroke:#6d28d9,stroke-width:2px,color:#111827
+  classDef infra fill:#dbeafe,stroke:#1d4ed8,stroke-width:2px,color:#111827
+  classDef carpeta fill:#f8fafc,stroke:#94a3b8,stroke-width:2px,color:#111827
+    </pre></div><div class="tabla"><table><tr><th>Módulo</th><th>Actor</th><th>Contiene</th><th>Estilo</th></tr><tr><td>identidad</td><td>Todos</td><td>Usuarios, membresías y roles por copropiedad</td><td>hexagonal</td></tr><tr><td>copropiedad</td><td>Administrador</td><td>Unidades, coeficientes, residentes, vehículos, mascotas, reglamento, marca</td><td>simple</td></tr><tr><td>finanzas</td><td>Administrador y contador</td><td>Presupuesto, libro de cartera, recaudo, conciliación, gastos y proveedores</td><td>hexagonal</td></tr><tr><td>solicitudes</td><td>Residentes</td><td>Permisos, PQRS y el flujo de aprobación común</td><td>simple</td></tr><tr><td>documentos</td><td>Administrador</td><td>Plantillas, certificados, actas, firmas y archivo</td><td>simple</td></tr><tr><td>gobierno</td><td>Asamblea y consejo</td><td>Asambleas, asistencia, quórum, votaciones, poderes y consejo</td><td>hexagonal</td></tr><tr><td>convivencia</td><td>Comité de convivencia</td><td>Quejas, multas y sanciones con debido proceso</td><td>simple</td></tr><tr><td>operacion</td><td>Administrador</td><td>Reservas, mantenimientos y pólizas</td><td>simple</td></tr><tr><td>porteria</td><td>Vigilancia</td><td>Visitantes, correspondencia y minuta</td><td>simple</td></tr><tr><td>comunicaciones</td><td>Administrador</td><td>Comunicados segmentados y avisos por canal</td><td>hexagonal</td></tr></table></div></div>
+  </div>
+
+  <div role="tabpanel" id="v2">
+    <h3>Vistas de secuencia · Cómo ocurre cada flujo</h3>
+    <p class="guia">Elige el flujo que quieres ver.</p>
+    <div class="flujos"><button class="flujo" data-flujo="f1" aria-pressed="false">Permiso de arrendatario</button><button class="flujo" data-flujo="f2" aria-pressed="false">Paz y salvo</button><button class="flujo" data-flujo="f3" aria-pressed="false">Control de acceso</button><button class="flujo" data-flujo="f4" aria-pressed="false">Comunicado masivo</button><button class="flujo" data-flujo="f5" aria-pressed="false">Asamblea y votación</button><button class="flujo" data-flujo="f6" aria-pressed="false">Recaudo y conciliación</button></div>
+    <div class="bloque" id="f1"><p class="guia">Doble aprobación: propietario y administración. Requisitos: MOD-1, LAT-2.</p>
+    <div class="diagrama"><pre class="mermaid">
+sequenceDiagram
+  box rgb(237,233,254) Personas
+    actor A as Arrendatario
+    actor P as Propietario
+    actor AD as Administrador
+  end
+  box rgb(255,237,213) Módulos de la API
+    participant S as solicitudes
+    participant C as comunicaciones
+  end
+  box rgb(220,252,231) Datos
+    participant DB as esquema solicitudes
+    participant O as outbox
+  end
+  A->>S: POST /v1/solicitudes (permiso)
+  S->>DB: guarda con radicado (espera_propietario)
+  S->>O: SolicitudCreada en la misma transacción
+  O-->>C: el despachador entrega el evento
+  C-->>P: aviso
+  P->>S: POST /v1/solicitudes/{id}/decision
+  alt rechaza
+    S->>DB: rechazado por el propietario, con motivo
+    S->>O: SolicitudRechazada
+    O-->>C: entrega
+    C-->>A: aviso
+  else aprueba
+    S->>DB: espera_admin
+    AD->>S: POST /v1/solicitudes/{id}/decision
+    S->>DB: aprobado
+    S->>O: SolicitudAprobada
+    O-->>C: entrega
+    C-->>A: aviso
+  end
+    </pre></div></div>
+    <div class="bloque" id="f2"><p class="guia">documentos pregunta a finanzas por su contrato y vuelve a revisar el saldo al emitir. Requisitos: MOD-4, INT-3.</p>
+    <div class="diagrama"><pre class="mermaid">
+sequenceDiagram
+  box rgb(237,233,254) Personas
+    actor R as Residente
+  end
+  box rgb(255,237,213) Módulos de la API
+    participant D as documentos
+    participant F as finanzas (contrato)
+    participant S as solicitudes (contrato)
+  end
+  box rgb(229,231,235) Externo
+    participant AR as Almacenamiento
+  end
+  R->>D: POST /v1/certificados (paz y salvo)
+  D->>F: saldo(unidadId)
+  F-->>D: saldo
+  alt saldo mayor que cero
+    D-->>R: 409 tiene saldo pendiente
+  else al día
+    D->>S: crea solicitud de aprobación
+    S-->>D: SolicitudAprobada (evento)
+    D->>F: saldo(unidadId) otra vez, al emitir
+    alt sigue al día
+      D->>AR: guarda el PDF con código de 10 caracteres
+      D-->>R: enlace al certificado
+    else cambió
+      D-->>R: no se emite y se explica el motivo
+    end
+  end
+    </pre></div></div>
+    <div class="bloque" id="f3"><p class="guia">Membresía en la API y RLS en la base, en cada petición. Requisitos: SEG-1, ESC-3.</p>
+    <div class="diagrama"><pre class="mermaid">
+sequenceDiagram
+  box rgb(237,233,254) Personas
+    actor U as Usuario
+  end
+  box rgb(255,237,213) Módulos de la API
+    participant G as plataforma (guards)
+    participant I as identidad
+    participant M as Módulo
+  end
+  box rgb(220,252,231) Datos
+    participant DB as Postgres (RLS)
+    participant AU as Auditoría
+  end
+  U->>G: petición con token y X-Copropiedad
+  G->>G: valida firma y vigencia del token
+  G->>I: membresía vigente (usuario, copropiedad)
+  I-->>G: rol o ninguna
+  alt sin membresía o sin permiso
+    G->>AU: registra el intento
+    G-->>U: 403
+  else permitido
+    G->>M: caso de uso
+    M->>DB: BEGIN y set_config(copropiedad, local a la transacción)
+    DB-->>M: solo filas de esa copropiedad
+    M-->>U: respuesta (404 si no es suyo)
+  end
+    </pre></div></div>
+    <div class="bloque" id="f4"><p class="guia">El administrador no espera los envíos. Requisito: DES-2.</p>
+    <div class="diagrama"><pre class="mermaid">
+sequenceDiagram
+  box rgb(237,233,254) Personas
+    actor AD as Administrador
+  end
+  box rgb(255,237,213) Módulos de la API
+    participant C as comunicaciones
+    participant P as Despachador
+  end
+  box rgb(220,252,231) Datos
+    participant O as outbox
+  end
+  box rgb(229,231,235) Externo
+    participant E as Correo o WhatsApp
+  end
+  AD->>C: POST /v1/comunicados (segmento)
+  C->>O: guarda comunicado y evento
+  C-->>AD: 202 aceptado
+  Note over P: después del commit y en cada tarea programada
+  loop por lotes, con reintentos
+    P->>O: toma pendientes
+    P->>E: envía con clave de idempotencia
+    P->>O: marca enviado
+  end
+    </pre></div></div>
+    <div class="bloque" id="f5"><p class="guia">Convocatoria, quórum, mayorías y acta. Requisitos: DES-1, DISP-1, MOD-6.</p>
+    <div class="diagrama"><pre class="mermaid">
+sequenceDiagram
+  box rgb(237,233,254) Personas
+    actor AD as Administrador
+    actor PR as Propietario
+    actor AP as Apoderado
+  end
+  box rgb(255,237,213) Módulos de la API
+    participant G as gobierno
+    participant D as documentos
+    participant C as comunicaciones
+  end
+  AD->>G: crea asamblea y orden del día
+  G->>C: AsambleaConvocada (evento)
+  C-->>PR: convocatoria con la anticipación legal
+  PR->>G: otorga poder (límite del reglamento)
+  PR->>G: registra asistencia de su unidad
+  AP->>G: registra asistencia con poder
+  G-->>AD: quórum en vivo por coeficiente
+  alt sin quórum
+    G-->>AD: queda para segunda convocatoria
+  else con quórum
+    AD->>G: abre votación con su mayoría requerida
+    PR->>G: vota por su unidad
+    AP->>G: vota por la unidad representada
+    AD->>G: cierra votación
+    G-->>AD: resultado y si alcanzó la mayoría
+    AD->>G: cierra asamblea
+    G->>D: genera el borrador del acta
+    D-->>AD: acta para firma de presidente y secretario
+  end
+    </pre></div></div>
+    <div class="bloque" id="f6"><p class="guia">El extracto del banco se convierte en abonos aplicados. Requisitos: INT-4, SEG-3.</p>
+    <div class="diagrama"><pre class="mermaid">
+sequenceDiagram
+  box rgb(237,233,254) Personas
+    actor AD as Administrador
+    actor R as Residente
+  end
+  box rgb(255,237,213) Módulos de la API
+    participant F as finanzas
+    participant C as comunicaciones
+  end
+  box rgb(220,252,231) Datos
+    participant L as libro de movimientos
+  end
+  box rgb(229,231,235) Externo
+    participant B as Banco
+  end
+  B-->>AD: extracto del mes
+  AD->>F: importa el extracto
+  F->>F: el adaptador del banco lo traduce y concilia con unidades
+  AD->>F: confirma los abonos
+  loop por cada abono
+    F->>L: movimiento de abono (solo agrega)
+    F->>L: aplica a intereses y luego al cargo más antiguo
+    F->>L: recibo con consecutivo
+  end
+  F->>C: PagoRegistrado (evento)
+  C-->>R: recibo
+    </pre></div></div>
+  </div>
+
+  <div role="tabpanel" id="v3">
+    <h3>Base de datos</h3>
+    <p class="guia">Un Postgres con un esquema por módulo (ADR-004). Toda tabla de negocio lleva <code>copropiedad_id</code> para el RLS; <code>ref</code> indica un identificador de otro módulo, sin llave foránea.</p>
+    <div class="flujos"><button class="flujo" data-flujo="d1" aria-pressed="false">Vista general</button><button class="flujo" data-flujo="d2" aria-pressed="false">identidad</button><button class="flujo" data-flujo="d3" aria-pressed="false">copropiedad</button><button class="flujo" data-flujo="d4" aria-pressed="false">finanzas</button><button class="flujo" data-flujo="d5" aria-pressed="false">solicitudes</button><button class="flujo" data-flujo="d6" aria-pressed="false">documentos</button><button class="flujo" data-flujo="d7" aria-pressed="false">gobierno</button><button class="flujo" data-flujo="d8" aria-pressed="false">convivencia</button><button class="flujo" data-flujo="d9" aria-pressed="false">operacion</button><button class="flujo" data-flujo="d10" aria-pressed="false">porteria</button><button class="flujo" data-flujo="d11" aria-pressed="false">comunicaciones</button><button class="flujo" data-flujo="d12" aria-pressed="false">plataforma</button></div>
+    <div class="bloque" id="d1"><p class="guia">Línea continua: llave foránea dentro del módulo. Punteada: solo un identificador entre módulos.</p>
+    <div class="diagrama"><pre class="mermaid">
+%%{init: {"themeVariables": {"primaryColor": "#dcfce7", "primaryBorderColor": "#15803d", "mainBkg": "#dcfce7", "nodeBorder": "#15803d", "lineColor": "#15803d", "attributeBackgroundColorOdd": "#ffffff", "attributeBackgroundColorEven": "#f8fafc"}}}%%
+erDiagram
+  USUARIO ||--o{ MEMBRESIA : tiene
+  COPROPIEDAD ||..o{ MEMBRESIA : "por id"
+  COPROPIEDAD ||--o{ UNIDAD : tiene
+  UNIDAD ||--o{ RESIDENTE : ocupa
+  USUARIO ||..o{ RESIDENTE : "por id"
+  UNIDAD ||..o{ MOVIMIENTO : "por id"
+  MOVIMIENTO ||--o{ APLICACION : "abono aplicado"
+  UNIDAD ||..o{ SOLICITUD : "por id"
+  SOLICITUD ||--o{ DECISION : registra
+  SOLICITUD ||..o| DOCUMENTO : "por id"
+  ASAMBLEA ||--o{ ASISTENCIA : registra
+  UNIDAD ||..o{ ASISTENCIA : "por id"
+  ASAMBLEA ||--o{ VOTACION : incluye
+  VOTACION ||--o{ VOTO : recoge
+  ASAMBLEA ||..o| DOCUMENTO : acta
+  UNIDAD ||..o{ PROCESO : "por id"
+  UNIDAD ||..o{ RESERVA : "por id"
+  UNIDAD ||..o{ VISITANTE : "por id"
+  COMUNICADO ||--o{ ENVIO : genera
+    </pre></div></div>
+    <div class="bloque" id="d2"><p class="guia"><b>Esquema <code>identidad</code>.</b> El usuario es global; sus permisos salen de las membresías. La contraseña la guarda Supabase Auth.</p>
+    <div class="diagrama"><pre class="mermaid">
+%%{init: {"themeVariables": {"primaryColor": "#ccfbf1", "primaryBorderColor": "#0f766e", "mainBkg": "#ccfbf1", "nodeBorder": "#0f766e", "lineColor": "#0f766e", "attributeBackgroundColorOdd": "#ffffff", "attributeBackgroundColorEven": "#f8fafc"}}}%%
+erDiagram
+  usuario ||--o{ membresia : tiene
+  usuario {
+    uuid id PK "el mismo de Auth"
+    text email UK
+    text nombre
+    boolean activo
+  }
+  membresia {
+    uuid id PK
+    uuid copropiedad_id "RLS"
+    uuid usuario_id FK
+    text rol "admin, consejo, revisor, contador, comite, propietario, arrendatario, porteria"
+    date desde
+    date hasta
+  }
+    </pre></div></div>
+    <div class="bloque" id="d3"><p class="guia"><b>Esquema <code>copropiedad</code>.</b> Quién tiene cada unidad y quién vota por ella. Varios dueños por unidad son posibles.</p>
+    <div class="diagrama"><pre class="mermaid">
+%%{init: {"themeVariables": {"primaryColor": "#ccfbf1", "primaryBorderColor": "#0f766e", "mainBkg": "#ccfbf1", "nodeBorder": "#0f766e", "lineColor": "#0f766e", "attributeBackgroundColorOdd": "#ffffff", "attributeBackgroundColorEven": "#f8fafc"}}}%%
+erDiagram
+  copropiedad ||--o{ unidad : tiene
+  unidad ||--o{ residente : ocupa
+  unidad ||--o{ vehiculo : registra
+  unidad ||--o{ mascota : registra
+  copropiedad {
+    uuid id PK
+    text nombre
+    text nit UK
+    text color
+    text dominio UK
+    jsonb reglas "mayorías, poderes, imputación"
+  }
+  unidad {
+    uuid id PK
+    uuid copropiedad_id "RLS"
+    text torre
+    text apto
+    numeric coeficiente
+    text matricula
+    boolean arrendatario_paga
+  }
+  residente {
+    uuid id PK
+    uuid copropiedad_id "RLS"
+    uuid unidad_id FK
+    uuid usuario_id "ref identidad"
+    text tipo "propietario o arrendatario"
+    boolean vota
+    date desde
+    date hasta
+  }
+  vehiculo {
+    uuid id PK
+    uuid copropiedad_id "RLS"
+    uuid unidad_id FK
+    text placa
+    text parqueadero
+  }
+  mascota {
+    uuid id PK
+    uuid copropiedad_id "RLS"
+    uuid unidad_id FK
+    text especie
+    text nombre
+    date vacunas_hasta
+  }
+    </pre></div></div>
+    <div class="bloque" id="d4"><p class="guia"><b>Esquema <code>finanzas</code>.</b> Libro que solo agrega (ADR-014). El saldo es una proyección. Dinero en pesos enteros.</p>
+    <div class="diagrama"><pre class="mermaid">
+%%{init: {"themeVariables": {"primaryColor": "#ffedd5", "primaryBorderColor": "#c2410c", "mainBkg": "#ffedd5", "nodeBorder": "#c2410c", "lineColor": "#c2410c", "attributeBackgroundColorOdd": "#ffffff", "attributeBackgroundColorEven": "#f8fafc"}}}%%
+erDiagram
+  movimiento ||--o{ aplicacion : "abono aplicado"
+  movimiento ||--o| recibo : soporta
+  presupuesto ||--o{ gasto : ejecuta
+  proveedor ||--o{ gasto : factura
+  movimiento {
+    uuid id PK
+    uuid copropiedad_id "RLS"
+    uuid unidad_id "ref copropiedad"
+    text tipo "cargo, interes, abono, ajuste, reverso"
+    text concepto
+    text periodo
+    bigint valor
+    date vence
+    uuid reversa_de FK
+  }
+  aplicacion {
+    uuid id PK
+    uuid copropiedad_id "RLS"
+    uuid abono_id FK
+    uuid cargo_id FK
+    bigint valor
+  }
+  recibo {
+    uuid id PK
+    uuid copropiedad_id "RLS"
+    uuid abono_id FK
+    int numero "consecutivo por copropiedad"
+    text medio
+    text referencia_externa UK
+  }
+  saldo_unidad {
+    uuid unidad_id PK
+    uuid copropiedad_id "RLS"
+    bigint saldo
+    timestamptz calculado
+  }
+  presupuesto {
+    uuid id PK
+    uuid copropiedad_id "RLS"
+    int anio
+    bigint total
+    text estado
+  }
+  proveedor {
+    uuid id PK
+    uuid copropiedad_id "RLS"
+    text nit
+    text nombre
+    date contrato_vence
+  }
+  gasto {
+    uuid id PK
+    uuid copropiedad_id "RLS"
+    uuid proveedor_id FK
+    uuid presupuesto_id FK
+    text concepto
+    bigint valor
+    date fecha
+    text soporte_url
+  }
+    </pre></div></div>
+    <div class="bloque" id="d5"><p class="guia"><b>Esquema <code>solicitudes</code>.</b> Un solo flujo para permisos, PQRS, certificados y reservas. Cada paso queda en decision.</p>
+    <div class="diagrama"><pre class="mermaid">
+%%{init: {"themeVariables": {"primaryColor": "#ffedd5", "primaryBorderColor": "#c2410c", "mainBkg": "#ffedd5", "nodeBorder": "#c2410c", "lineColor": "#c2410c", "attributeBackgroundColorOdd": "#ffffff", "attributeBackgroundColorEven": "#f8fafc"}}}%%
+erDiagram
+  solicitud ||--o{ decision : registra
+  solicitud {
+    uuid id PK
+    uuid copropiedad_id "RLS"
+    uuid unidad_id "ref copropiedad"
+    uuid solicitante_id "ref identidad"
+    text tipo
+    text radicado UK
+    text estado
+    jsonb datos
+    date responder_antes
+  }
+  decision {
+    uuid id PK
+    uuid copropiedad_id "RLS"
+    uuid solicitud_id FK
+    uuid decisor_id "ref identidad"
+    text paso "propietario, consejo, admin"
+    boolean aprueba
+    text motivo
+    timestamptz creado
+  }
+    </pre></div></div>
+    <div class="bloque" id="d6"><p class="guia"><b>Esquema <code>documentos</code>.</b> Certificados, actas y cartas salen de plantillas. El archivo vive en el almacenamiento.</p>
+    <div class="diagrama"><pre class="mermaid">
+%%{init: {"themeVariables": {"primaryColor": "#ffedd5", "primaryBorderColor": "#c2410c", "mainBkg": "#ffedd5", "nodeBorder": "#c2410c", "lineColor": "#c2410c", "attributeBackgroundColorOdd": "#ffffff", "attributeBackgroundColorEven": "#f8fafc"}}}%%
+erDiagram
+  plantilla ||--o{ documento : genera
+  documento ||--o{ firma : requiere
+  plantilla {
+    uuid id PK
+    uuid copropiedad_id "RLS"
+    text tipo
+    text nombre
+    text cuerpo
+    int version
+  }
+  documento {
+    uuid id PK
+    uuid copropiedad_id "RLS"
+    uuid plantilla_id FK
+    text tipo "certificado, acta, carta, contrato"
+    uuid unidad_id "ref copropiedad"
+    uuid origen_id "solicitud o asamblea"
+    text codigo UK
+    text archivo_url
+    timestamptz emitido
+  }
+  firma {
+    uuid id PK
+    uuid copropiedad_id "RLS"
+    uuid documento_id FK
+    uuid usuario_id "ref identidad"
+    text cargo
+    timestamptz firmado
+  }
+    </pre></div></div>
+    <div class="bloque" id="d7"><p class="guia"><b>Esquema <code>gobierno</code>.</b> Solo vota una unidad con asistencia registrada (ADR-016). El voto copia el coeficiente.</p>
+    <div class="diagrama"><pre class="mermaid">
+%%{init: {"themeVariables": {"primaryColor": "#ffedd5", "primaryBorderColor": "#c2410c", "mainBkg": "#ffedd5", "nodeBorder": "#c2410c", "lineColor": "#c2410c", "attributeBackgroundColorOdd": "#ffffff", "attributeBackgroundColorEven": "#f8fafc"}}}%%
+erDiagram
+  asamblea ||--o{ asistencia : registra
+  asamblea ||--o{ poder : admite
+  asamblea ||--o{ votacion : incluye
+  votacion ||--|{ opcion : ofrece
+  votacion ||--o{ voto : recoge
+  opcion ||--o{ voto : suma
+  asamblea {
+    uuid id PK
+    uuid copropiedad_id "RLS"
+    text tipo "ordinaria o extraordinaria"
+    text modalidad
+    timestamptz fecha
+    timestamptz convocada
+    boolean segunda_convocatoria
+    text estado
+    uuid acta_id "ref documentos"
+  }
+  asistencia {
+    uuid id PK
+    uuid copropiedad_id "RLS"
+    uuid asamblea_id FK
+    uuid unidad_id "única por asamblea"
+    uuid representante_id "ref identidad"
+    text via "presente o poder"
+    numeric coeficiente
+    timestamptz llegada
+  }
+  poder {
+    uuid id PK
+    uuid copropiedad_id "RLS"
+    uuid asamblea_id FK
+    uuid unidad_id "ref copropiedad"
+    uuid apoderado_id "ref identidad"
+    text estado
+  }
+  votacion {
+    uuid id PK
+    uuid copropiedad_id "RLS"
+    uuid asamblea_id FK
+    text pregunta
+    text mayoria "simple o calificada"
+    text estado
+  }
+  opcion {
+    uuid id PK
+    uuid copropiedad_id "RLS"
+    uuid votacion_id FK
+    text texto
+  }
+  voto {
+    uuid id PK
+    uuid copropiedad_id "RLS"
+    uuid votacion_id FK
+    uuid unidad_id "única por votación"
+    uuid opcion_id FK
+    uuid usuario_id "ref identidad"
+    numeric coeficiente
+    timestamptz creado
+  }
+    </pre></div></div>
+    <div class="bloque" id="d8"><p class="guia"><b>Esquema <code>convivencia</code>.</b> Debido proceso: notificación, descargos, decisión y recurso. La multa en firme se carga en finanzas por evento.</p>
+    <div class="diagrama"><pre class="mermaid">
+%%{init: {"themeVariables": {"primaryColor": "#ffedd5", "primaryBorderColor": "#c2410c", "mainBkg": "#ffedd5", "nodeBorder": "#c2410c", "lineColor": "#c2410c", "attributeBackgroundColorOdd": "#ffffff", "attributeBackgroundColorEven": "#f8fafc"}}}%%
+erDiagram
+  queja ||--o| proceso : origina
+  proceso ||--o{ actuacion : registra
+  queja {
+    uuid id PK
+    uuid copropiedad_id "RLS"
+    uuid unidad_reporta "ref copropiedad"
+    uuid unidad_reportada "ref copropiedad"
+    text descripcion
+    text estado
+  }
+  proceso {
+    uuid id PK
+    uuid copropiedad_id "RLS"
+    uuid queja_id FK
+    uuid unidad_id "ref copropiedad"
+    text etapa
+    bigint multa
+    uuid decidido_por "ref identidad"
+  }
+  actuacion {
+    uuid id PK
+    uuid copropiedad_id "RLS"
+    uuid proceso_id FK
+    text tipo
+    text texto
+    uuid usuario_id "ref identidad"
+    timestamptz fecha
+  }
+    </pre></div></div>
+    <div class="bloque" id="d9"><p class="guia"><b>Esquema <code>operacion</code>.</b> Reservas, mantenimiento y pólizas.</p>
+    <div class="diagrama"><pre class="mermaid">
+%%{init: {"themeVariables": {"primaryColor": "#ffedd5", "primaryBorderColor": "#c2410c", "mainBkg": "#ffedd5", "nodeBorder": "#c2410c", "lineColor": "#c2410c", "attributeBackgroundColorOdd": "#ffffff", "attributeBackgroundColorEven": "#f8fafc"}}}%%
+erDiagram
+  zona_comun ||--o{ reserva : "se reserva"
+  zona_comun {
+    uuid id PK
+    uuid copropiedad_id "RLS"
+    text nombre
+    jsonb reglas
+    bigint costo
+    bigint deposito
+  }
+  reserva {
+    uuid id PK
+    uuid copropiedad_id "RLS"
+    uuid zona_id FK
+    uuid unidad_id "ref copropiedad"
+    uuid solicitud_id "ref solicitudes"
+    timestamptz inicio
+    timestamptz fin
+    text estado
+  }
+  mantenimiento {
+    uuid id PK
+    uuid copropiedad_id "RLS"
+    text equipo
+    text tipo "preventivo o correctivo"
+    uuid proveedor_id "ref finanzas"
+    date programado
+    text estado
+  }
+  poliza {
+    uuid id PK
+    uuid copropiedad_id "RLS"
+    text tipo
+    text aseguradora
+    bigint valor
+    date vence
+  }
+    </pre></div></div>
+    <div class="bloque" id="d10"><p class="guia"><b>Esquema <code>porteria</code>.</b> Lo mínimo necesario. Los datos de visitantes se borran a los 90 días (SEG-4).</p>
+    <div class="diagrama"><pre class="mermaid">
+%%{init: {"themeVariables": {"primaryColor": "#ffedd5", "primaryBorderColor": "#c2410c", "mainBkg": "#ffedd5", "nodeBorder": "#c2410c", "lineColor": "#c2410c", "attributeBackgroundColorOdd": "#ffffff", "attributeBackgroundColorEven": "#f8fafc"}}}%%
+erDiagram
+  visitante {
+    uuid id PK
+    uuid copropiedad_id "RLS"
+    uuid unidad_id "ref copropiedad"
+    text nombre
+    text documento "se borra"
+    text placa
+    uuid autorizado_por "ref identidad"
+    timestamptz entrada
+    timestamptz salida
+  }
+  paquete {
+    uuid id PK
+    uuid copropiedad_id "RLS"
+    uuid unidad_id "ref copropiedad"
+    text transportadora
+    timestamptz recibido
+    text entregado_a
+    timestamptz entregado
+  }
+  novedad {
+    uuid id PK
+    uuid copropiedad_id "RLS"
+    text turno
+    text texto
+    uuid usuario_id "ref identidad"
+    timestamptz creado
+  }
+    </pre></div></div>
+    <div class="bloque" id="d11"><p class="guia"><b>Esquema <code>comunicaciones</code>.</b> Un envío por persona y canal; la clave evita duplicados.</p>
+    <div class="diagrama"><pre class="mermaid">
+%%{init: {"themeVariables": {"primaryColor": "#fce7f3", "primaryBorderColor": "#be185d", "mainBkg": "#fce7f3", "nodeBorder": "#be185d", "lineColor": "#be185d", "attributeBackgroundColorOdd": "#ffffff", "attributeBackgroundColorEven": "#f8fafc"}}}%%
+erDiagram
+  comunicado ||--o{ envio : genera
+  comunicado {
+    uuid id PK
+    uuid copropiedad_id "RLS"
+    uuid autor_id "ref identidad"
+    text asunto
+    text cuerpo
+    jsonb segmento
+    text estado
+    timestamptz creado
+  }
+  envio {
+    uuid id PK
+    uuid copropiedad_id "RLS"
+    uuid comunicado_id FK
+    uuid usuario_id "ref identidad"
+    text canal
+    text estado
+    int intentos
+    text clave_idempotencia UK
+  }
+    </pre></div></div>
+    <div class="bloque" id="d12"><p class="guia"><b>Esquema <code>plataforma</code>.</b> Tablas técnicas compartidas: una sola outbox (ADR-012), eventos procesados y auditoría.</p>
+    <div class="diagrama"><pre class="mermaid">
+%%{init: {"themeVariables": {"primaryColor": "#e5e7eb", "primaryBorderColor": "#4b5563", "mainBkg": "#e5e7eb", "nodeBorder": "#4b5563", "lineColor": "#4b5563", "attributeBackgroundColorOdd": "#ffffff", "attributeBackgroundColorEven": "#f8fafc"}}}%%
+erDiagram
+  outbox {
+    uuid id PK
+    uuid copropiedad_id "RLS"
+    text modulo
+    text tipo
+    jsonb datos
+    timestamptz creado
+    timestamptz procesado
+    int intentos
+  }
+  evento_procesado {
+    uuid evento_id PK
+    text consumidor PK
+    timestamptz creado
+  }
+  auditoria {
+    uuid id PK
+    uuid copropiedad_id "RLS"
+    uuid usuario_id
+    text accion
+    text entidad
+    uuid entidad_id
+    jsonb datos
+    timestamptz creado "solo se agrega"
+  }
+    </pre></div></div>
+  </div>
+
+  <div role="tabpanel" id="v4">
+    <h3>Vista de módulos · Cómo se organiza el código</h3>
+    <div class="flujos"><button class="flujo" data-flujo="m1" aria-pressed="false">Módulo hexagonal</button><button class="flujo" data-flujo="m2" aria-pressed="false">Módulo simple</button><button class="flujo" data-flujo="m3" aria-pressed="false">Dependencias</button><button class="flujo" data-flujo="m4" aria-pressed="false">Eventos</button></div>
+    <div class="bloque" id="m1"><p class="guia">finanzas, gobierno, comunicaciones e identidad (ADR-013). Las dependencias apuntan al dominio.</p>
+    <div class="diagrama"><pre class="mermaid">
+flowchart LR
+  subgraph infra["infrastructure/"]
+    ctl["Controlador HTTP<br/>finanzas.controller.ts"]
+    repo["Repositorio<br/>finanzas.prisma-repo.ts"]
+    ext["Adaptador de banco<br/>extracto-banco.adapter.ts"]
+  end
+  subgraph app["application/"]
+    uc["Casos de uso<br/>registrar-abono.ts"]
+    puertos{{"Puertos<br/>puertos.ts"}}
+  end
+  subgraph dom["domain/"]
+    ent["Reglas<br/>movimiento.ts · imputacion.ts"]
+  end
+  ctl --> uc
+  uc --> ent
+  uc --> puertos
+  repo -. implementa .-> puertos
+  ext -. implementa .-> puertos
+  classDef persona fill:#ede9fe,stroke:#6d28d9,stroke-width:2px,color:#111827
+  classDef web fill:#dbeafe,stroke:#1d4ed8,stroke-width:2px,color:#111827
+  classDef negocio fill:#ffedd5,stroke:#c2410c,stroke-width:2px,color:#111827
+  classDef base fill:#ccfbf1,stroke:#0f766e,stroke-width:2px,color:#111827
+  classDef avisos fill:#fce7f3,stroke:#be185d,stroke-width:2px,color:#111827
+  classDef datos fill:#dcfce7,stroke:#15803d,stroke-width:2px,color:#111827
+  classDef externo fill:#e5e7eb,stroke:#4b5563,stroke-width:2px,color:#111827
+  classDef dominio fill:#fef3c7,stroke:#b45309,stroke-width:2px,color:#111827
+  classDef aplicacion fill:#ede9fe,stroke:#6d28d9,stroke-width:2px,color:#111827
+  classDef infra fill:#dbeafe,stroke:#1d4ed8,stroke-width:2px,color:#111827
+  classDef carpeta fill:#f8fafc,stroke:#94a3b8,stroke-width:2px,color:#111827
+  class ctl,repo,ext infra
+  class uc,puertos aplicacion
+  class ent dominio
+  style infra fill:#eff6ff,stroke:#1d4ed8
+  style app fill:#f5f3ff,stroke:#6d28d9
+  style dom fill:#fffbeb,stroke:#b45309
+    </pre></div></div>
+    <div class="bloque" id="m2"><p class="guia">Los demás: sin puertos, pero con las mismas fronteras. Si un módulo crece, pasa a hexagonal con un ADR.</p>
+    <div class="diagrama"><pre class="mermaid">
+flowchart LR
+  ctl["Controlador<br/>porteria.controller.ts"] --> srv["Servicio con las reglas<br/>porteria.service.ts"]
+  srv --> repo["Repositorio<br/>porteria.repo.ts"]
+  repo --> acc["Acceso a datos con copropiedad<br/>plataforma/datos"]
+  classDef persona fill:#ede9fe,stroke:#6d28d9,stroke-width:2px,color:#111827
+  classDef web fill:#dbeafe,stroke:#1d4ed8,stroke-width:2px,color:#111827
+  classDef negocio fill:#ffedd5,stroke:#c2410c,stroke-width:2px,color:#111827
+  classDef base fill:#ccfbf1,stroke:#0f766e,stroke-width:2px,color:#111827
+  classDef avisos fill:#fce7f3,stroke:#be185d,stroke-width:2px,color:#111827
+  classDef datos fill:#dcfce7,stroke:#15803d,stroke-width:2px,color:#111827
+  classDef externo fill:#e5e7eb,stroke:#4b5563,stroke-width:2px,color:#111827
+  classDef dominio fill:#fef3c7,stroke:#b45309,stroke-width:2px,color:#111827
+  classDef aplicacion fill:#ede9fe,stroke:#6d28d9,stroke-width:2px,color:#111827
+  classDef infra fill:#dbeafe,stroke:#1d4ed8,stroke-width:2px,color:#111827
+  classDef carpeta fill:#f8fafc,stroke:#94a3b8,stroke-width:2px,color:#111827
+  class ctl infra
+  class srv negocio
+  class repo,acc datos
+    </pre></div></div>
+    <div class="bloque" id="m3"><p class="guia">Quién usa a quién por código. No hay ciclos y cada flecha va hacia un módulo igual o más estable (verificado al generar este documento).</p>
+    <div class="diagrama"><pre class="mermaid">
+flowchart TB
+  copropiedad --> identidad
+  finanzas --> copropiedad
+  solicitudes --> copropiedad
+  documentos --> finanzas
+  documentos --> solicitudes
+  documentos --> copropiedad
+  gobierno --> documentos
+  gobierno --> copropiedad
+  convivencia --> copropiedad
+  operacion --> solicitudes
+  operacion --> copropiedad
+  porteria --> solicitudes
+  porteria --> copropiedad
+  comunicaciones --> copropiedad
+  classDef persona fill:#ede9fe,stroke:#6d28d9,stroke-width:2px,color:#111827
+  classDef web fill:#dbeafe,stroke:#1d4ed8,stroke-width:2px,color:#111827
+  classDef negocio fill:#ffedd5,stroke:#c2410c,stroke-width:2px,color:#111827
+  classDef base fill:#ccfbf1,stroke:#0f766e,stroke-width:2px,color:#111827
+  classDef avisos fill:#fce7f3,stroke:#be185d,stroke-width:2px,color:#111827
+  classDef datos fill:#dcfce7,stroke:#15803d,stroke-width:2px,color:#111827
+  classDef externo fill:#e5e7eb,stroke:#4b5563,stroke-width:2px,color:#111827
+  classDef dominio fill:#fef3c7,stroke:#b45309,stroke-width:2px,color:#111827
+  classDef aplicacion fill:#ede9fe,stroke:#6d28d9,stroke-width:2px,color:#111827
+  classDef infra fill:#dbeafe,stroke:#1d4ed8,stroke-width:2px,color:#111827
+  classDef carpeta fill:#f8fafc,stroke:#94a3b8,stroke-width:2px,color:#111827
+  class comunicaciones avisos
+  class identidad,copropiedad base
+  class finanzas,solicitudes,documentos,gobierno,convivencia,operacion,porteria negocio
+    </pre></div><p class="guia">I = salientes / (entrantes + salientes).</p><div class="tabla"><table><tr><th>Módulo</th><th>Entran</th><th>Salen</th><th>I</th></tr><tr><td>identidad</td><td>1</td><td>0</td><td>0,00</td></tr><tr><td>copropiedad</td><td>8</td><td>1</td><td>0,11</td></tr><tr><td>solicitudes</td><td>3</td><td>1</td><td>0,25</td></tr><tr><td>finanzas</td><td>1</td><td>1</td><td>0,50</td></tr><tr><td>documentos</td><td>1</td><td>3</td><td>0,75</td></tr><tr><td>gobierno</td><td>0</td><td>2</td><td>1,00</td></tr><tr><td>convivencia</td><td>0</td><td>1</td><td>1,00</td></tr><tr><td>operacion</td><td>0</td><td>2</td><td>1,00</td></tr><tr><td>porteria</td><td>0</td><td>2</td><td>1,00</td></tr><tr><td>comunicaciones</td><td>0</td><td>1</td><td>1,00</td></tr></table></div></div>
+    <div class="bloque" id="m4"><p class="guia">Lo que un módulo avisa sin depender de quien escucha. Las firmas de los eventos viven en packages/contracts.</p>
+    <div class="tabla"><table><tr><th>Evento</th><th>Publica</th><th>Consumen</th></tr><tr><td>SolicitudCreada, SolicitudAprobada, SolicitudRechazada</td><td>solicitudes</td><td>comunicaciones, documentos, operacion</td></tr><tr><td>PagoRegistrado</td><td>finanzas</td><td>comunicaciones</td></tr><tr><td>AsambleaConvocada, VotacionCerrada</td><td>gobierno</td><td>comunicaciones</td></tr><tr><td>SancionEnFirme</td><td>convivencia</td><td>finanzas (carga la multa), comunicaciones</td></tr><tr><td>ReservaConfirmada</td><td>operacion</td><td>finanzas (cargo por uso), comunicaciones</td></tr><tr><td>ResidenteCambiado</td><td>copropiedad</td><td>identidad (membresías), gobierno (poderes pendientes)</td></tr><tr><td>DocumentoEmitido</td><td>documentos</td><td>comunicaciones</td></tr></table></div></div>
+  </div>
+
+  <div role="tabpanel" id="v6">
+    <h3>Vista de archivos · Dónde queda cada cosa</h3>
+    <p class="guia">Estructura propuesta: el código aún no existe.</p>
+    <div class="flujos"><button class="flujo" data-flujo="a1" aria-pressed="false">Repositorio</button><button class="flujo" data-flujo="a2" aria-pressed="false">API</button><button class="flujo" data-flujo="a3" aria-pressed="false">Módulo hexagonal</button><button class="flujo" data-flujo="a4" aria-pressed="false">Módulo simple</button><button class="flujo" data-flujo="a5" aria-pressed="false">Web</button><button class="flujo" data-flujo="a6" aria-pressed="false">Mapa módulo → carpeta</button></div>
+    <div class="bloque" id="a1"><p class="guia">El monorepo de un vistazo.</p>
+    <div class="diagrama"><pre class="mermaid">
+flowchart LR
+  r["📁 betty"]:::carpeta
+  apps["📁 apps"]:::carpeta
+  pk["📁 packages"]:::carpeta
+  docs["📁 docs"]:::carpeta
+  web["📁 web<br/>React + Vite"]:::web
+  api["📁 api<br/>NestJS"]:::negocio
+  ct["📁 contracts<br/>esquemas Zod y eventos"]:::base
+  arq["📁 arquitectura"]:::externo
+  adr["📁 adr"]:::externo
+  cfg["📄 package.json<br/>📄 pnpm-workspace.yaml<br/>📄 turbo.json"]:::externo
+  r --> apps & pk & docs & cfg
+  apps --> web & api
+  pk --> ct
+  docs --> arq & adr
+  classDef persona fill:#ede9fe,stroke:#6d28d9,stroke-width:2px,color:#111827
+  classDef web fill:#dbeafe,stroke:#1d4ed8,stroke-width:2px,color:#111827
+  classDef negocio fill:#ffedd5,stroke:#c2410c,stroke-width:2px,color:#111827
+  classDef base fill:#ccfbf1,stroke:#0f766e,stroke-width:2px,color:#111827
+  classDef avisos fill:#fce7f3,stroke:#be185d,stroke-width:2px,color:#111827
+  classDef datos fill:#dcfce7,stroke:#15803d,stroke-width:2px,color:#111827
+  classDef externo fill:#e5e7eb,stroke:#4b5563,stroke-width:2px,color:#111827
+  classDef dominio fill:#fef3c7,stroke:#b45309,stroke-width:2px,color:#111827
+  classDef aplicacion fill:#ede9fe,stroke:#6d28d9,stroke-width:2px,color:#111827
+  classDef infra fill:#dbeafe,stroke:#1d4ed8,stroke-width:2px,color:#111827
+  classDef carpeta fill:#f8fafc,stroke:#94a3b8,stroke-width:2px,color:#111827
+    </pre></div></div>
+    <div class="bloque" id="a2"><p class="guia">Dónde vive cada módulo.</p>
+    <div class="diagrama"><pre class="mermaid">
+flowchart LR
+  a["📁 apps/api"]:::negocio
+  src["📁 src"]:::carpeta
+  pr["📁 prisma<br/>schema.prisma<br/>migrations/"]:::datos
+  t["📁 test<br/>aislamiento y e2e"]:::externo
+  m["📄 main.ts · app.module.ts"]:::infra
+  pl["📁 plataforma<br/>guards · datos · eventos · auditoria · swagger"]:::infra
+  mo["📁 modules"]:::carpeta
+  h["📁 identidad<br/>📁 finanzas<br/>📁 gobierno<br/>📁 comunicaciones<br/>(hexagonales)"]:::base
+  s["📁 copropiedad<br/>📁 solicitudes<br/>📁 documentos<br/>📁 convivencia<br/>📁 operacion<br/>📁 porteria<br/>(simples)"]:::negocio
+  a --> src & pr & t
+  src --> m & pl & mo
+  mo --> h & s
+  classDef persona fill:#ede9fe,stroke:#6d28d9,stroke-width:2px,color:#111827
+  classDef web fill:#dbeafe,stroke:#1d4ed8,stroke-width:2px,color:#111827
+  classDef negocio fill:#ffedd5,stroke:#c2410c,stroke-width:2px,color:#111827
+  classDef base fill:#ccfbf1,stroke:#0f766e,stroke-width:2px,color:#111827
+  classDef avisos fill:#fce7f3,stroke:#be185d,stroke-width:2px,color:#111827
+  classDef datos fill:#dcfce7,stroke:#15803d,stroke-width:2px,color:#111827
+  classDef externo fill:#e5e7eb,stroke:#4b5563,stroke-width:2px,color:#111827
+  classDef dominio fill:#fef3c7,stroke:#b45309,stroke-width:2px,color:#111827
+  classDef aplicacion fill:#ede9fe,stroke:#6d28d9,stroke-width:2px,color:#111827
+  classDef infra fill:#dbeafe,stroke:#1d4ed8,stroke-width:2px,color:#111827
+  classDef carpeta fill:#f8fafc,stroke:#94a3b8,stroke-width:2px,color:#111827
+    </pre></div></div>
+    <div class="bloque" id="a3"><p class="guia">finanzas como ejemplo.</p>
+    <div class="diagrama"><pre class="mermaid">
+flowchart LR
+  m["📁 modules/finanzas"]:::negocio
+  i["📄 index.ts<br/>contrato público"]:::externo
+  mm["📄 finanzas.module.ts<br/>raíz de composición"]:::externo
+  d["📁 domain"]:::dominio
+  ap["📁 application"]:::aplicacion
+  in["📁 infrastructure"]:::infra
+  d1["📄 movimiento.ts<br/>📄 imputacion.ts<br/>📄 intereses.ts<br/>📄 imputacion.spec.ts"]:::dominio
+  a1["📄 registrar-abono.ts<br/>📄 conciliar-extracto.ts<br/>📄 estado-de-cuenta.ts<br/>📄 puertos.ts"]:::aplicacion
+  i1["📄 finanzas.controller.ts<br/>📄 finanzas.prisma-repo.ts<br/>📄 extracto-banco.adapter.ts"]:::infra
+  m --> i & mm & d & ap & in
+  d --> d1
+  ap --> a1
+  in --> i1
+  classDef persona fill:#ede9fe,stroke:#6d28d9,stroke-width:2px,color:#111827
+  classDef web fill:#dbeafe,stroke:#1d4ed8,stroke-width:2px,color:#111827
+  classDef negocio fill:#ffedd5,stroke:#c2410c,stroke-width:2px,color:#111827
+  classDef base fill:#ccfbf1,stroke:#0f766e,stroke-width:2px,color:#111827
+  classDef avisos fill:#fce7f3,stroke:#be185d,stroke-width:2px,color:#111827
+  classDef datos fill:#dcfce7,stroke:#15803d,stroke-width:2px,color:#111827
+  classDef externo fill:#e5e7eb,stroke:#4b5563,stroke-width:2px,color:#111827
+  classDef dominio fill:#fef3c7,stroke:#b45309,stroke-width:2px,color:#111827
+  classDef aplicacion fill:#ede9fe,stroke:#6d28d9,stroke-width:2px,color:#111827
+  classDef infra fill:#dbeafe,stroke:#1d4ed8,stroke-width:2px,color:#111827
+  classDef carpeta fill:#f8fafc,stroke:#94a3b8,stroke-width:2px,color:#111827
+    </pre></div></div>
+    <div class="bloque" id="a4"><p class="guia">porteria como ejemplo.</p>
+    <div class="diagrama"><pre class="mermaid">
+flowchart LR
+  m["📁 modules/porteria"]:::negocio
+  i["📄 index.ts"]:::externo
+  mm["📄 porteria.module.ts"]:::externo
+  f["📄 porteria.controller.ts<br/>📄 porteria.service.ts<br/>📄 porteria.repo.ts<br/>📄 porteria.service.spec.ts"]:::negocio
+  m --> i & mm & f
+  classDef persona fill:#ede9fe,stroke:#6d28d9,stroke-width:2px,color:#111827
+  classDef web fill:#dbeafe,stroke:#1d4ed8,stroke-width:2px,color:#111827
+  classDef negocio fill:#ffedd5,stroke:#c2410c,stroke-width:2px,color:#111827
+  classDef base fill:#ccfbf1,stroke:#0f766e,stroke-width:2px,color:#111827
+  classDef avisos fill:#fce7f3,stroke:#be185d,stroke-width:2px,color:#111827
+  classDef datos fill:#dcfce7,stroke:#15803d,stroke-width:2px,color:#111827
+  classDef externo fill:#e5e7eb,stroke:#4b5563,stroke-width:2px,color:#111827
+  classDef dominio fill:#fef3c7,stroke:#b45309,stroke-width:2px,color:#111827
+  classDef aplicacion fill:#ede9fe,stroke:#6d28d9,stroke-width:2px,color:#111827
+  classDef infra fill:#dbeafe,stroke:#1d4ed8,stroke-width:2px,color:#111827
+  classDef carpeta fill:#f8fafc,stroke:#94a3b8,stroke-width:2px,color:#111827
+    </pre></div></div>
+    <div class="bloque" id="a5"><p class="guia">Los mismos nombres de módulo.</p>
+    <div class="diagrama"><pre class="mermaid">
+flowchart LR
+  w["📁 apps/web/src"]:::web
+  m["📄 main.tsx · rutas.tsx"]:::web
+  s["📁 sesion<br/>ingreso, copropiedad activa, guarda por rol"]:::base
+  f["📁 modulos"]:::carpeta
+  co["📁 componentes"]:::externo
+  a["📁 api<br/>cliente tipado"]:::infra
+  f1["📁 copropiedad<br/>📁 finanzas<br/>📁 solicitudes<br/>📁 documentos<br/>📁 gobierno<br/>📁 convivencia<br/>📁 operacion<br/>📁 porteria<br/>📁 comunicaciones"]:::negocio
+  ct["📁 packages/contracts"]:::base
+  w --> m & s & f & co & a
+  f --> f1
+  a --> ct
+  classDef persona fill:#ede9fe,stroke:#6d28d9,stroke-width:2px,color:#111827
+  classDef web fill:#dbeafe,stroke:#1d4ed8,stroke-width:2px,color:#111827
+  classDef negocio fill:#ffedd5,stroke:#c2410c,stroke-width:2px,color:#111827
+  classDef base fill:#ccfbf1,stroke:#0f766e,stroke-width:2px,color:#111827
+  classDef avisos fill:#fce7f3,stroke:#be185d,stroke-width:2px,color:#111827
+  classDef datos fill:#dcfce7,stroke:#15803d,stroke-width:2px,color:#111827
+  classDef externo fill:#e5e7eb,stroke:#4b5563,stroke-width:2px,color:#111827
+  classDef dominio fill:#fef3c7,stroke:#b45309,stroke-width:2px,color:#111827
+  classDef aplicacion fill:#ede9fe,stroke:#6d28d9,stroke-width:2px,color:#111827
+  classDef infra fill:#dbeafe,stroke:#1d4ed8,stroke-width:2px,color:#111827
+  classDef carpeta fill:#f8fafc,stroke:#94a3b8,stroke-width:2px,color:#111827
+    </pre></div></div>
+    <div class="bloque" id="a6"><p class="guia">Un nombre igual en la API, la web y la base. Rutas propuestas.</p>
+    <div class="tabla"><table><tr><th>Módulo</th><th>Estilo</th><th>API</th><th>Web</th><th>Esquema</th><th>Rutas</th></tr><tr><td>identidad</td><td>hexagonal</td><td><code>modules/identidad</code></td><td><code>sesion</code></td><td><code>identidad</code></td><td><code>/v1/me, /v1/membresias</code></td></tr><tr><td>copropiedad</td><td>simple</td><td><code>modules/copropiedad</code></td><td><code>modulos/copropiedad</code></td><td><code>copropiedad</code></td><td><code>/v1/unidades, /v1/residentes</code></td></tr><tr><td>finanzas</td><td>hexagonal</td><td><code>modules/finanzas</code></td><td><code>modulos/finanzas</code></td><td><code>finanzas</code></td><td><code>/v1/movimientos, /v1/recibos, /v1/presupuestos</code></td></tr><tr><td>solicitudes</td><td>simple</td><td><code>modules/solicitudes</code></td><td><code>modulos/solicitudes</code></td><td><code>solicitudes</code></td><td><code>/v1/solicitudes</code></td></tr><tr><td>documentos</td><td>simple</td><td><code>modules/documentos</code></td><td><code>modulos/documentos</code></td><td><code>documentos</code></td><td><code>/v1/documentos, /v1/plantillas, /v1/verificar/{codigo}</code></td></tr><tr><td>gobierno</td><td>hexagonal</td><td><code>modules/gobierno</code></td><td><code>modulos/gobierno</code></td><td><code>gobierno</code></td><td><code>/v1/asambleas, /v1/votaciones</code></td></tr><tr><td>convivencia</td><td>simple</td><td><code>modules/convivencia</code></td><td><code>modulos/convivencia</code></td><td><code>convivencia</code></td><td><code>/v1/quejas, /v1/sanciones</code></td></tr><tr><td>operacion</td><td>simple</td><td><code>modules/operacion</code></td><td><code>modulos/operacion</code></td><td><code>operacion</code></td><td><code>/v1/reservas, /v1/mantenimientos</code></td></tr><tr><td>porteria</td><td>simple</td><td><code>modules/porteria</code></td><td><code>modulos/porteria</code></td><td><code>porteria</code></td><td><code>/v1/visitantes, /v1/paquetes</code></td></tr><tr><td>comunicaciones</td><td>hexagonal</td><td><code>modules/comunicaciones</code></td><td><code>modulos/comunicaciones</code></td><td><code>comunicaciones</code></td><td><code>/v1/comunicados</code></td></tr></table></div></div>
+  </div>
+
+  <div role="tabpanel" id="v5">
+    <h3>Despliegue y fronteras de confianza</h3>
+    <p class="guia">Vista propuesta: el proveedor no está decidido (ADR-012). Todo lo que llega del navegador se considera no confiable.</p>
+    <div class="diagrama"><pre class="mermaid">
+flowchart LR
+  subgraph nc["No confiable"]
+    nav["Navegador o celular"]
+    ext["Pasarela y bancos"]
+  end
+  subgraph borde["Borde público · HTTPS"]
+    cdn["CDN: web estática"]
+    lim["Límite de peticiones"]
+  end
+  subgraph app["Aplicación · misma región que los datos"]
+    api["API NestJS<br/>N instancias sin estado"]
+    des["Despachador<br/>tarea programada"]
+  end
+  subgraph datos["Datos · sin acceso público"]
+    pool["Pooler en modo transacción"]
+    db[("Postgres + outbox + auditoría<br/>respaldo diario")]
+    arc["Almacenamiento privado<br/>enlaces firmados"]
+  end
+  auth["Supabase Auth"]
+  nav --> cdn
+  nav -- "token y copropiedad" --> lim
+  ext -- "webhook firmado o extracto" --> lim
+  lim --> api
+  api --> pool --> db
+  api --> arc
+  des --> pool
+  nav --> auth
+  api -. "llaves públicas" .-> auth
+  classDef persona fill:#ede9fe,stroke:#6d28d9,stroke-width:2px,color:#111827
+  classDef web fill:#dbeafe,stroke:#1d4ed8,stroke-width:2px,color:#111827
+  classDef negocio fill:#ffedd5,stroke:#c2410c,stroke-width:2px,color:#111827
+  classDef base fill:#ccfbf1,stroke:#0f766e,stroke-width:2px,color:#111827
+  classDef avisos fill:#fce7f3,stroke:#be185d,stroke-width:2px,color:#111827
+  classDef datos fill:#dcfce7,stroke:#15803d,stroke-width:2px,color:#111827
+  classDef externo fill:#e5e7eb,stroke:#4b5563,stroke-width:2px,color:#111827
+  classDef dominio fill:#fef3c7,stroke:#b45309,stroke-width:2px,color:#111827
+  classDef aplicacion fill:#ede9fe,stroke:#6d28d9,stroke-width:2px,color:#111827
+  classDef infra fill:#dbeafe,stroke:#1d4ed8,stroke-width:2px,color:#111827
+  classDef carpeta fill:#f8fafc,stroke:#94a3b8,stroke-width:2px,color:#111827
+  class nav,ext,auth externo
+  class cdn web
+  class lim infra
+  class api,des negocio
+  class pool,db,arc datos
+  style nc fill:#fef2f2,stroke:#dc2626
+  style borde fill:#eff6ff,stroke:#1d4ed8
+  style app fill:#fff7ed,stroke:#c2410c
+  style datos fill:#f0fdf4,stroke:#15803d
+    </pre></div>
+  </div>
+
+</section>
+
+<section id="trazabilidad">
+  <div class="sobre">10 · Trazabilidad</div>
+  <h2>De cada requisito a su solución</h2>
+  <div class="tabla"><table><tr><th>Requisito</th><th>Componentes</th><th>Vista</th><th>Cómo se comprueba</th></tr><tr><td class="id">MOD-1</td><td>solicitudes</td><td>Secuencias</td><td>Cambio de ejemplo: contar módulos en el commit</td></tr><tr><td class="id">MOD-2, INT-1, INT-4</td><td>finanzas: puertos de pago y de extracto</td><td>Módulos, Secuencias</td><td>Un adaptador falso pasa las mismas pruebas; webhook repetido</td></tr><tr><td class="id">MOD-3, DES-2</td><td>comunicaciones, despachador</td><td>Secuencias</td><td>Envío de 500 con fallos simulados</td></tr><tr><td class="id">MOD-4</td><td>index.ts, eventos, esquemas</td><td>Módulos, Información</td><td>Lint de fronteras en cada commit</td></tr><tr><td class="id">MOD-5, MOD-6</td><td>copropiedad.reglas</td><td>Información</td><td>Segundo cliente y otra mayoría sin desplegar</td></tr><tr><td class="id">LAT-1, LAT-2</td><td>CDN, índices, outbox</td><td>Despliegue</td><td>p95 en pruebas de carga</td></tr><tr><td class="id">DES-1, DISP-1</td><td>gobierno: asistencia y voto único</td><td>Secuencias, Información</td><td>500 unidades en 10 min y caída simulada durante la votación</td></tr><tr><td class="id">DISP-2</td><td>Respaldo</td><td>Despliegue</td><td>Simulacro de restauración</td></tr><tr><td class="id">ESC-1, ESC-2, ESC-3</td><td>API sin estado, pooler, membresías</td><td>Despliegue, Secuencias</td><td>Carga con 50 copropiedades; administrador con 20</td></tr><tr><td class="id">SEG-1</td><td>guards, membresía, RLS</td><td>Secuencias</td><td>Prueba e2e entre dos copropiedades en cada ruta</td></tr><tr><td class="id">SEG-2, SEG-3, SEG-4</td><td>Auth, auditoría, borrado de portería</td><td>Información</td><td>Revisión de configuración, inmutabilidad y tarea de borrado</td></tr><tr><td class="id">INT-2, INT-3</td><td>packages/contracts, /v1/verificar</td><td>Módulos</td><td>Comparar OpenAPI con la versión publicada</td></tr></table></div>
+</section>
+
+<section id="micro">
+  <div class="sobre">11 · Camino a microservicios</div>
+  <h2>Primero fronteras, después despliegues</h2>
+  <div class="tabla"><table><tr><th>Etapa</th><th>Qué se hace</th><th>Cuándo</th></tr><tr><td>0</td><td>Un despliegue, módulos con esquema propio, una outbox y despachador</td><td>Desde el inicio</td></tr><tr><td>1</td><td>Sale <b>comunicaciones</b>: el despachador pasa a una cola y el módulo a <code>apps/comunicaciones</code></td><td>Envíos masivos que frenan la API</td></tr><tr><td>2</td><td>Salen <b>documentos</b> (generación de PDF) o el asistente de IA</td><td>Carga, fallos o ritmo de cambio distintos</td></tr></table></div>
+  <p>Separar antes de tiempo cuesta transacciones distribuidas, versionado de contratos y observabilidad. Si dos módulos necesitan consistencia inmediata (por ejemplo, documentos y finanzas al emitir un paz y salvo), se resuelve con la segunda verificación al emitir, no con una transacción compartida.</p>
+</section>
+
+<section id="compromisos">
+  <div class="sobre">12 · Compromisos</div>
+  <h2>Lo que un atributo le quita a otro</h2>
+  <div class="tabla"><table><tr><th>Decisión</th><th>Gana</th><th>Cuesta</th><th>Cómo se compensa</th></tr><tr><td>Sin joins entre módulos</td><td>Modificabilidad, extracción futura</td><td>Latencia</td><td>Consultas por lote y copias de solo lectura alimentadas por eventos</td></tr><tr><td>Outbox y despachador</td><td>Latencia, disponibilidad</td><td>Los avisos no son inmediatos</td><td>Meta de entrega y reintentos</td></tr><tr><td>Membresía y RLS en cada petición</td><td>Seguridad</td><td>Latencia, una transacción por petición</td><td>Token verificado en la API; transacciones cortas</td></tr><tr><td>Libro de movimientos</td><td>Correctitud contable, auditoría</td><td>Más filas y consultas</td><td>Saldo como proyección</td></tr><tr><td>Hexagonal solo en cuatro módulos</td><td>Menos código</td><td>Los simples dependen más de Prisma</td><td>Pasar a hexagonal con un ADR cuando cambie</td></tr><tr><td>Caché</td><td>Latencia</td><td>Datos algo atrasados</td><td>Nunca para saldos, votos ni permisos</td></tr></table></div>
+</section>
+
+<section id="adr">
+  <div class="sobre">13 · Decisiones de arquitectura</div>
+  <h2>ADR</h2>
+  <p class="guia">Formato de Nygard. No se editan: cuando una decisión cambia se crea un ADR nuevo y el anterior queda «Reemplazado». Archivos en <code>docs/adr/</code>.</p>
+  <details class="caja"><summary><b>ADR-001</b> · Monorepo con pnpm y Turborepo — <em>Aceptada</em></summary><p class="guia">Modificabilidad, interoperabilidad</p><p><b>Contexto.</b> Web, API y contratos cambian juntos. Betty debe vivir en su propio repositorio. Alternativa descartada: un repositorio por aplicación, que obliga a publicar paquetes para compartir tipos.</p><p><b>Decisión.</b> Un repositorio con apps/web, apps/api y packages/contracts.</p><p><b>Consecuencias</b></p><ul><li>+ Un cambio de contrato y sus consumidores van en el mismo commit.</li><li>+ Cada aplicación se publica por separado.</li><li>− Hay que configurar el orden de compilación y la caché.</li></ul></details>
+  <details class="caja"><summary><b>ADR-002</b> · React para la web y NestJS para la API — <em>Aceptada</em></summary><p class="guia">Modificabilidad</p><p><b>Contexto.</b> La aplicación va detrás de un inicio de sesión, no necesita posicionamiento en buscadores y tiene reglas de negocio propias. Alternativa descartada: Next.js para web y API juntas.</p><p><b>Decisión.</b> Web en React con Vite. API en NestJS. Todo en TypeScript estricto.</p><p><b>Consecuencias</b></p><ul><li>+ Web y API evolucionan y escalan por separado.</li><li>+ NestJS facilita módulos e inyección de dependencias.</li><li>− Dos despliegues y más código inicial.</li></ul></details>
+  <details class="caja" style="opacity:.6"><summary><b>ADR-003</b> · Monolito modular hexagonal, listo para microservicios — <em>Reemplazada por ADR-013</em></summary><p class="guia">Modificabilidad, latencia, escalabilidad</p><p><b>Contexto.</b> Equipo pequeño, producto sin clientes todavía y la intención de escalar después. Alternativa descartada: microservicios desde el inicio, con su costo de red, despliegue y consistencia.</p><p><b>Decisión.</b> Una sola API desplegable con ocho módulos. Cada uno con domain, application e infrastructure, y un index.ts como única entrada. Lint que impide saltarse las fronteras.</p><p><b>Consecuencias</b></p><ul><li>+ Operación simple y sin latencia de red entre módulos.</li><li>+ Un módulo se extrae cambiando adaptadores y despliegue.</li><li>− Todos los módulos escalan juntos hasta que se extraigan.</li><li>− Exige disciplina en las fronteras.</li></ul></details>
+  <details class="caja"><summary><b>ADR-004</b> · Un esquema de datos por módulo — <em>Aceptada</em></summary><p class="guia">Modificabilidad, escalabilidad</p><p><b>Contexto.</b> La base compartida es el acoplamiento que más impide separar servicios.</p><p><b>Decisión.</b> Un Postgres, un esquema por módulo, sin llaves foráneas ni joins entre esquemas. Entre módulos se guarda el identificador.</p><p><b>Consecuencias</b></p><ul><li>+ Un módulo puede llevarse sus datos.</li><li>− La integridad entre módulos la cuida la aplicación.</li><li>− Algunos listados necesitan más de una consulta.</li></ul></details>
+  <details class="caja" style="opacity:.6"><summary><b>ADR-005</b> · Eventos con outbox y bus detrás de un puerto — <em>Reemplazada por ADR-012</em></summary><p class="guia">Latencia, desempeño, interoperabilidad</p><p><b>Contexto.</b> Los avisos no deben demorar la respuesta ni perderse si algo falla.</p><p><b>Decisión.</b> El evento se guarda en la misma transacción que el cambio y se procesa después. Los consumidores son idempotentes. El transporte es un adaptador: primero en proceso, después una cola.</p><p><b>Consecuencias</b></p><ul><li>+ Respuestas rápidas y reintentos.</li><li>+ Pasar a una cola no toca el dominio.</li><li>− Consistencia eventual.</li><li>− Falta decidir quién procesa la outbox si la API corre en funciones sin proceso permanente.</li></ul></details>
+  <details class="caja" style="opacity:.6"><summary><b>ADR-006</b> · Aislamiento por copropiedad en la API y en la base — <em>Reemplazada por ADR-011</em></summary><p class="guia">Seguridad</p><p><b>Contexto.</b> Varios clientes comparten la instalación y hay datos personales y de pagos. Alternativa descartada: una base por cliente, más cara de operar.</p><p><b>Decisión.</b> copropiedad_id en cada tabla de negocio, tomado del usuario autenticado. Guards cerrados por defecto. RLS como segunda capa: la API se conecta con un rol sin BYPASSRLS y fija la copropiedad dentro de cada transacción.</p><p><b>Consecuencias</b></p><ul><li>+ Un error en una capa lo contiene la otra.</li><li>− Cada acceso a datos necesita transacción y pruebas de aislamiento.</li></ul></details>
+  <details class="caja"><summary><b>ADR-007</b> · Supabase Auth para identidad y token verificado en la API — <em>Aceptada</em></summary><p class="guia">Seguridad, latencia</p><p><b>Contexto.</b> Guardar contraseñas propias agrega riesgo sin aportar al producto.</p><p><b>Decisión.</b> Supabase Auth autentica. La API verifica la firma del token con las llaves públicas y resuelve rol y copropiedad en el módulo identidad.</p><p><b>Consecuencias</b></p><ul><li>+ No almacenamos contraseñas.</li><li>+ No hay llamada a Auth en cada petición.</li><li>− Dependemos de un proveedor, aislado tras un puerto.</li><li>− Un token revocado sigue vigente hasta que expira: deben ser cortos.</li></ul></details>
+  <details class="caja"><summary><b>ADR-008</b> · API REST versionada y documentada con Swagger — <em>Aceptada</em></summary><p class="guia">Interoperabilidad, modificabilidad</p><p><b>Contexto.</b> La web y futuros sistemas externos necesitan un contrato claro. Se pidió documentarlo con Swagger.</p><p><b>Decisión.</b> REST con JSON bajo /v1. Esquemas Zod en packages/contracts como fuente única del OpenAPI, publicado en /api/docs.</p><p><b>Consecuencias</b></p><ul><li>+ Contrato legible y comprobable.</li><li>+ Cambios incompatibles salen como versión nueva.</li><li>− Hay que mantener versiones antiguas mientras tengan consumidores.</li></ul></details>
+  <details class="caja"><summary><b>ADR-009</b> · API sin estado con escalado horizontal — <em>Aceptada</em></summary><p class="guia">Escalabilidad, desempeño</p><p><b>Contexto.</b> La carga tiene picos: asambleas y cierre de mes.</p><p><b>Decisión.</b> Ninguna sesión ni archivo en memoria de la instancia. Conexiones a la base a través de un pool. Caché solo para web estática y configuración.</p><p><b>Consecuencias</b></p><ul><li>+ Más carga se atiende con más instancias.</li><li>− La base de datos queda como techo: se mide antes de agregar réplicas.</li></ul></details>
+  <details class="caja"><summary><b>ADR-010</b> · Auditoría que solo agrega — <em>Aceptada</em></summary><p class="guia">Seguridad</p><p><b>Contexto.</b> Aprobaciones, votos y pagos pueden discutirse después.</p><p><b>Decisión.</b> Cada decisión, voto y pago escribe un registro con quién, cuándo y qué. El rol de la aplicación no puede editarlo ni borrarlo.</p><p><b>Consecuencias</b></p><ul><li>+ Hay evidencia para resolver disputas.</li><li>− La tabla crece y hay que definir cuánto tiempo se guarda, respetando la ley de datos personales.</li></ul></details>
+  <details class="caja"><summary><b>ADR-011</b> · Membresías y copropiedad activa — <em>Aceptada</em></summary><p class="guia">Seguridad, escalabilidad</p><p><b>Contexto.</b> Reemplaza al ADR-006. Un usuario con una sola copropiedad y un solo rol no sirve para un administrador profesional que maneja varios conjuntos, ni para quien es propietario en uno y arrendatario en otro (hallazgos 2 y 6 de la revisión). Además, fijar la copropiedad con un SET de sesión no funciona con el pooler en modo transacción.</p><p><b>Decisión.</b> El usuario es global. La tabla membresia une usuario, copropiedad y rol, con vigencia; un usuario puede tener varias. La web envía la copropiedad activa en el encabezado X-Copropiedad y un guard verifica que haya una membresía vigente. Un único acceso a datos abre la transacción y ejecuta set_config(app.copropiedad_id, id, true); el RLS usa ese valor y la API se conecta con un rol sin BYPASSRLS. Una regla de lint prohíbe usar el cliente de Prisma fuera de ese acceso. Roles: admin, consejo, revisor fiscal, contador, comité de convivencia, propietario, arrendatario y portería. La relación con la unidad (propietario, arrendatario, quién vota) vive en el módulo copropiedad.</p><p><b>Consecuencias</b></p><ul><li>+ Un administrador cambia de copropiedad sin volver a entrar.</li><li>+ Funciona con funciones sin servidor y pooler en modo transacción.</li><li>+ Un error en la API lo contiene el RLS, y al revés.</li><li>− Una consulta de membresía por petición.</li><li>− Toda petición corre en una transacción: deben ser cortas.</li></ul></details>
+  <details class="caja"><summary><b>ADR-012</b> · Procesamiento de eventos según el despliegue — <em>Propuesta</em></summary><p class="guia">Latencia, disponibilidad, interoperabilidad</p><p><b>Contexto.</b> Reemplaza al ADR-005. Ese ADR quedó aceptado sin decir quién procesa la outbox, y el documento hablaba a la vez de una outbox por módulo y de una sola. Si la API corre en funciones sin servidor, no hay un proceso permanente que la lea.</p><p><b>Decisión.</b> Una sola tabla outbox en el esquema plataforma, escrita en la misma transacción que el cambio. Un despachador detrás de un puerto la procesa: justo después del commit (al terminar la petición) y, para lo que falle, una tarea programada que reintenta. Si el despliegue es un servidor con proceso permanente, el despachador sondea. Los consumidores son idempotentes y registran cada evento en evento_procesado. Pasa a «Aceptada» cuando se decida el despliegue.</p><p><b>Consecuencias</b></p><ul><li>+ No exige infraestructura nueva mientras no haya carga.</li><li>+ Cambiar a una cola administrada solo cambia el adaptador.</li><li>− Los avisos pueden tardar hasta la siguiente ejecución de la tarea programada.</li><li>− En planes gratuitos la frecuencia de tareas programadas es limitada.</li></ul></details>
+  <details class="caja"><summary><b>ADR-013</b> · Módulos por actor y hexagonal solo donde hay cambio probable — <em>Aceptada</em></summary><p class="guia">Modificabilidad</p><p><b>Contexto.</b> Reemplaza al ADR-003. Ocho módulos con tres capas cada uno es demasiada ceremonia para una persona, y algunos módulos mezclaban actores (portería con mantenimiento). El catálogo de funciones amplió el alcance.</p><p><b>Decisión.</b> Diez módulos, cada uno con un actor principal: identidad, copropiedad, finanzas, solicitudes, documentos, gobierno, convivencia, operacion, porteria y comunicaciones. Hexagonal completo (domain, application, infrastructure y puertos) solo en finanzas, gobierno, comunicaciones e identidad, donde cambian tecnologías de terceros o hay reglas densas. Los demás usan controlador, servicio y repositorio. Todos mantienen las mismas fronteras: index.ts como única entrada, esquema propio y lint sin ciclos.</p><p><b>Consecuencias</b></p><ul><li>+ Menos código en los módulos sencillos.</li><li>+ Las fronteras siguen permitiendo extraer servicios.</li><li>− Un módulo simple que crezca debe pasar a hexagonal con un ADR nuevo.</li></ul></details>
+  <details class="caja"><summary><b>ADR-014</b> · Cartera como libro de movimientos — <em>Aceptada</em></summary><p class="guia">Seguridad, interoperabilidad, modificabilidad</p><p><b>Contexto.</b> Un saldo guardado no permite pagos parciales, intereses de mora, cuotas extraordinarias, saldo a favor, acuerdos de pago ni el certificado de deuda que sirve para el cobro jurídico.</p><p><b>Decisión.</b> Cada unidad tiene un libro de movimientos que solo agrega: cargo, interés, abono, ajuste y reverso. Cada abono se aplica a cargos concretos con una regla de imputación configurable (por defecto, primero intereses y luego el cargo más antiguo). El saldo es una proyección que se recalcula. Nada se edita ni se borra: los errores se corrigen con un reverso. Los recibos llevan número consecutivo por copropiedad.</p><p><b>Consecuencias</b></p><ul><li>+ Estado de cuenta, edades de cartera y certificado de deuda salen del mismo libro.</li><li>+ Encaja con la auditoría del ADR-010.</li><li>− Más filas y consultas que un saldo simple.</li><li>− La regla de imputación debe validarla un contador.</li></ul></details>
+  <details class="caja"><summary><b>ADR-015</b> · Base de datos de desarrollo sin Docker — <em>Propuesta</em></summary><p class="guia">Modificabilidad</p><p><b>Contexto.</b> No se quiere usar Docker, pero la autenticación del ADR-007 y el RLS del ADR-011 necesitan Postgres y Supabase reales.</p><p><b>Decisión.</b> Un proyecto gratuito de Supabase solo para desarrollo, separado del de la demo, para la base y la autenticación. Las pruebas de dominio y de repositorios corren con PGlite (Postgres en memoria) y un adaptador falso de autenticación. Alternativa: Postgres instalado con Homebrew.</p><p><b>Consecuencias</b></p><ul><li>+ Desarrollo con la misma autenticación y RLS que producción.</li><li>+ Pruebas rápidas sin red.</li><li>− Desarrollar exige internet.</li><li>− Nunca se cargan datos reales en desarrollo.</li></ul></details>
+  <details class="caja"><summary><b>ADR-016</b> · Asambleas con convocatoria, quórum y actas — <em>Aceptada</em></summary><p class="guia">Seguridad, desempeño, modificabilidad</p><p><b>Contexto.</b> Una votación sin quórum o sin la mayoría exigida no tiene validez. La Ley 675 de 2001 fija convocatoria, quórum por coeficientes, mayorías calificadas, segunda convocatoria, reuniones no presenciales y actas firmadas. Los detalles deben verificarse con un abogado.</p><p><b>Decisión.</b> El módulo gobierno modela asamblea, convocatoria, asistencia (presente o por poder), votación con su mayoría requerida, voto y poder. Solo vota una unidad con asistencia registrada; el coeficiente se copia al votar. Las mayorías y el límite de poderes por apoderado son parámetros de cada copropiedad según su reglamento. Quién vota por una unidad con varios dueños se marca en el módulo copropiedad. Al cerrar, documentos genera el acta para la firma de presidente y secretario.</p><p><b>Consecuencias</b></p><ul><li>+ Resultados con validez y trazables.</li><li>+ Un reglamento distinto se configura, no se programa.</li><li>− Más pasos para el administrador durante la asamblea.</li></ul></details>
+</section>
+
+<section id="decisiones">
+  <div class="sobre">14 · Supuestos y límites</div>
+  <h2>Lo que conviene saber</h2>
+  <ul>
+    <li><b>Abierto:</b> cómo corre el despachador depende del despliegue (ADR-012, propuesta).</li>
+    <li><b>Abierto:</b> base de desarrollo sin Docker (ADR-015, propuesta).</li>
+    <li><b>Abierto:</b> librería para generar el OpenAPI desde Zod en NestJS.</li>
+    <li><b>Legal:</b> convocatoria, quórum, mayorías, tasa de mora, imputación de pagos, multas, retención de datos y si aplica facturación electrónica a cobros distintos de la administración: verificar con un abogado y un contador.</li>
+    <li><b>Datos personales:</b> la copropiedad es responsable y Semilla Lab encargada; hace falta contrato de transmisión, política y autorización de cada residente.</li>
+    <li><b>Costo aceptado:</b> sin joins entre módulos; algunos listados necesitan dos consultas.</li>
+    <li><b>No se invierte</b> en cambiar de motor de base de datos.</li>
+    <li><b>Fuera de este documento:</b> costos, proveedor de despliegue, modelo de amenazas STRIDE y evaluación por expertos.</li>
+  </ul>
+</section>
+
+<section id="glosario">
+  <div class="sobre">15 · Glosario</div>
+  <dl>
+    <dt>Membresía</dt><dd>Permiso de un usuario en una copropiedad, con un rol y una vigencia.</dd>
+    <dt>Coeficiente</dt><dd>Porcentaje de cada unidad sobre los bienes comunes; pesa en cuotas y votos.</dd>
+    <dt>Quórum</dt><dd>Suma de coeficientes presentes o representados necesaria para deliberar.</dd>
+    <dt>Imputación</dt><dd>Regla que decide a qué deuda se aplica un pago.</dd>
+    <dt>Modificabilidad</dt><dd>Qué tan barato y seguro es cambiar el sistema.</dd>
+    <dt>Puerto y adaptador</dt><dd>El puerto es la interfaz que el negocio necesita; el adaptador la implementa con una tecnología.</dd>
+    <dt>Monorepo</dt><dd>Un repositorio con varias aplicaciones y paquetes. No implica un solo despliegue.</dd>
+    <dt>p95</dt><dd>El 95 % de las peticiones tarda eso o menos.</dd>
+    <dt>Idempotencia</dt><dd>Repetir la misma operación no cambia el resultado.</dd>
+    <dt>RLS</dt><dd>Seguridad por filas: la base solo entrega las filas permitidas.</dd>
+    <dt>Outbox</dt><dd>Tabla donde el evento se guarda en la misma transacción que el cambio.</dd>
+    <dt>ADR</dt><dd>Registro de una decisión de arquitectura y su porqué.</dd>
+  </dl>
+  <p class="guia">Referencias: <a href="https://arquibook.virtual.uniandes.edu.co/arti4109">Arquibook ARTI4109</a>, Ley 675 de 2001, Ley 1581 de 2012.</p>
+</section>
+
+</main>
+
+<dialog id="ampliado">
+  <header><button class="b" data-z="1.25">+</button><button class="b" data-z="0.8">−</button><button class="b" data-z="0">Ajustar</button><button class="b" id="cerrar">Cerrar (Esc)</button></header>
+  <div id="lienzo"></div>
+</dialog>
+
+<script type="module">
+import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';
+const paneles = [...document.querySelectorAll('[role=tabpanel]')];
+const pestanas = [...document.querySelectorAll('[role=tab]')];
+const mostrar = (id) => {
+  paneles.forEach((p) => { p.hidden = p.id !== id; });
+  pestanas.forEach((t) => t.setAttribute('aria-selected', String(t.getAttribute('aria-controls') === id)));
+};
+pestanas.forEach((t) => t.addEventListener('click', () => mostrar(t.getAttribute('aria-controls'))));
+mermaid.initialize({ startOnLoad: false, theme: 'base', themeVariables: {
+  fontSize: '15px', primaryColor: '#dbeafe', primaryBorderColor: '#1d4ed8', primaryTextColor: '#111827', lineColor: '#475569',
+  actorBkg: '#dbeafe', actorBorder: '#1d4ed8', labelBoxBkgColor: '#fef3c7', labelBoxBorderColor: '#b45309',
+  signalColor: '#1f2937', signalTextColor: '#111827', clusterBkg: '#f8fafc', clusterBorder: '#94a3b8',
+} });
+await mermaid.run(); // se dibuja con todos los paneles visibles: oculto, mermaid no puede medir
+mostrar('v0');
+for (const grupo of document.querySelectorAll('.flujos')) {
+  const botones = [...grupo.querySelectorAll('button.flujo')];
+  const elegir = (id) => botones.forEach((b) => {
+    const activo = b.dataset.flujo === id;
+    b.setAttribute('aria-pressed', String(activo));
+    document.getElementById(b.dataset.flujo).hidden = !activo;
+  });
+  botones.forEach((b) => b.addEventListener('click', () => elegir(b.dataset.flujo)));
+  elegir(botones[0].dataset.flujo);
+}
+
+const dlg = document.querySelector('#ampliado'), lienzo = document.querySelector('#lienzo');
+let ancho = 0;
+const ajustar = () => { ancho = lienzo.clientWidth - 32; lienzo.firstElementChild.style.width = ancho + 'px'; };
+for (const d of document.querySelectorAll('.diagrama')) {
+  const b = Object.assign(document.createElement('button'), { className: 'b', textContent: 'Ampliar' });
+  b.addEventListener('click', () => { lienzo.replaceChildren(d.querySelector('svg').cloneNode(true)); dlg.showModal(); ajustar(); });
+  d.prepend(b);
+}
+dlg.querySelectorAll('[data-z]').forEach((b) => b.addEventListener('click', () => {
+  const z = Number(b.dataset.z);
+  if (!z) return ajustar();
+  ancho *= z; lienzo.firstElementChild.style.width = ancho + 'px';
+}));
+document.querySelector('#cerrar').addEventListener('click', () => dlg.close());
+
+const enlaces = [...document.querySelectorAll('nav a')];
+const marcar = () => {
+  const actual = [...document.querySelectorAll('main section')].filter((s) => s.getBoundingClientRect().top < 120).pop()?.id ?? 'resumen';
+  enlaces.forEach((a) => a.classList.toggle('activo', a.hash === '#' + actual));
+};
+addEventListener('scroll', marcar, { passive: true });
+marcar();
+if (location.hash) document.querySelector(location.hash)?.scrollIntoView();
+</script>
+</body>
+</html>
