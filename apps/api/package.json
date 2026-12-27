@@ -24,8 +24,8 @@
     "zod": "^4.0.0"
   },
   "devDependencies": {
-    "@electric-sql/pglite": "^0.3.0",
-    "@electric-sql/pglite-socket": "^0.0.20",
+    "@electric-sql/pglite": "^0.6.4",
+    "@electric-sql/pglite-socket": "^0.3.5",
     "@nestjs/testing": "^11.1.0",
     "@types/node": "^20.19.0",
     "@types/supertest": "^6.0.0",
